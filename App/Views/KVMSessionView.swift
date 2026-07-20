@@ -214,26 +214,32 @@ struct KVMSessionView: View {
   private var connectionPlaceholder: some View {
     ZStack {
       LinearGradient(
-        colors: theme.gradientColors,
+        colors: theme.darkGradient,
         startPoint: .topLeading,
         endPoint: .bottomTrailing
       )
 
-      VStack(spacing: 20) {
-        ZStack {
-          Circle()
-            .fill(theme.accent.opacity(0.1))
-            .frame(width: 120, height: 120)
+      VStack(spacing: 24) {
+        Image("JetKVMDevice")
+          .resizable()
+          .scaledToFit()
+          .frame(maxWidth: 260)
+          .opacity(0.5)
+          .blur(radius: 1)
+          .shadow(color: theme.accent.opacity(0.3), radius: 20)
 
-          Image(systemName: "display")
-            .font(.system(size: 52, weight: .thin))
-            .foregroundStyle(theme.accent.opacity(0.8))
+        VStack(spacing: 8) {
+          Image("JetKVMLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(height: 20)
+            .colorMultiply(.white)
+            .opacity(0.6)
+
+          Text(placeholderMessage)
+            .foregroundStyle(.white.opacity(0.5))
+            .font(.caption)
         }
-
-        Text(placeholderMessage)
-          .foregroundStyle(.white.opacity(0.7))
-          .multilineTextAlignment(.center)
-          .font(.subheadline)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -306,27 +312,38 @@ struct KVMSessionView: View {
   }
 
   private var connectingIndicator: some View {
-    VStack(spacing: 20) {
+    VStack(spacing: 24) {
       ZStack {
-        // Rings
+        // Pulsing rings
         ForEach(0..<3, id: \.self) { i in
           Circle()
-            .stroke(theme.accent.opacity(0.3 - Double(i) * 0.08), lineWidth: 1.5)
-            .frame(width: CGFloat(60 + i * 30), height: CGFloat(60 + i * 30))
+            .stroke(theme.accent.opacity(0.25 - Double(i) * 0.06), lineWidth: 1)
+            .frame(width: CGFloat(100 + i * 40), height: CGFloat(100 + i * 40))
         }
-        Image(systemName: "display")
-          .font(.system(size: 28, weight: .thin))
-          .foregroundStyle(theme.accent)
+
+        // Device image in circle
+        Image("JetKVMDevice")
+          .resizable()
+          .scaledToFill()
+          .frame(width: 80, height: 80)
+          .clipShape(Circle())
+          .overlay(Circle().stroke(theme.accent.opacity(0.4), lineWidth: 2))
+          .shadow(color: theme.accent.opacity(0.4), radius: 20)
       }
-      .frame(height: 120)
+      .frame(height: 200)
 
       VStack(spacing: 8) {
-        Text("Connecting…")
-          .font(.headline)
-          .foregroundStyle(.white)
+        // JetKVM logo
+        Image("JetKVMLogo")
+          .resizable()
+          .scaledToFit()
+          .frame(height: 20)
+          .colorMultiply(.white)
+          .opacity(0.9)
+
         Text(session.device.name)
-          .font(.subheadline)
-          .foregroundStyle(.white.opacity(0.6))
+          .font(.title3.weight(.bold))
+          .foregroundStyle(.white)
 
         HStack(spacing: 6) {
           Image(systemName: session.device.connectionType.systemImage)
@@ -334,14 +351,15 @@ struct KVMSessionView: View {
           Text(session.device.connectionType.displayName)
             .font(.caption)
         }
-        .foregroundStyle(theme.accent.opacity(0.8))
+        .foregroundStyle(theme.accent)
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
-        .background(theme.accent.opacity(0.1), in: Capsule())
+        .background(theme.accent.opacity(0.15), in: Capsule())
       }
 
       ProgressView()
         .tint(theme.accent)
+        .scaleEffect(1.2)
     }
   }
 

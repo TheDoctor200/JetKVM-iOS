@@ -7,6 +7,11 @@ struct ContentView: View {
   @State private var showSettings = false
   @State private var activeSession: KVMSession?
   @State private var navigateToSession = false
+  @Environment(\.colorScheme) private var systemScheme
+
+  var effectiveScheme: ColorScheme {
+    themeStore.colorMode.colorScheme ?? systemScheme
+  }
 
   var theme: AppTheme { themeStore.current }
 
@@ -14,163 +19,178 @@ struct ContentView: View {
     NavigationStack {
       ZStack {
         // Background gradient
-        LinearGradient(colors: theme.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-          .ignoresSafeArea()
+        LinearGradient(
+          colors: theme.gradientColors(for: effectiveScheme),
+          startPoint: .topLeading,
+          endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
 
         ScrollView {
-          VStack(spacing: 24) {
-            if store.devices.isEmpty {
-              emptyState
-            } else {
-              deviceGrid
-            }
+          VStack(spacing: 0) {
+            heroSection
+            deviceListSection
           }
-          .padding(.horizontal, 16)
-          .padding(.top, 8)
-          .padding(.bottom, 32)
+          .padding(.bottom, 40)
         }
       }
-      .navigationTitle("JetKVM")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(.clear, for: .navigationBar)
-      .toolbarColorScheme(theme.isDark ? .dark : .light, for: .navigationBar)
+      .toolbarColorScheme(effectiveScheme == .dark ? .dark : .light, for: .navigationBar)
       .toolbar {
+        ToolbarItem(placement: .principal) {
+          Image("JetKVMLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(height: 22)
+            .colorMultiply(effectiveScheme == .dark ? .white : .primary)
+        }
         ToolbarItem(placement: .primaryAction) {
-          Button("Add Device", systemImage: "plus.circle.fill") {
-            showAddDevice = true
-          }
-          .tint(theme.accent)
+          Button("Add Device", systemImage: "plus.circle.fill") { showAddDevice = true }
+            .tint(theme.accent)
         }
         ToolbarItem(placement: .cancellationAction) {
-          Button("Settings", systemImage: "gearshape") {
-            showSettings = true
-          }
-          .tint(theme.accent)
+          Button("Settings", systemImage: "gearshape") { showSettings = true }
+            .tint(theme.accent)
         }
       }
       .navigationDestination(isPresented: $navigateToSession) {
         if let session = activeSession {
           KVMSessionView(session: session)
             .environment(\.theme, theme)
+            .environment(\.colorMode, themeStore.colorMode)
         }
       }
     }
-    .preferredColorScheme(theme.preferredColorScheme)
+    .preferredColorScheme(themeStore.colorMode.colorScheme)
     .tint(theme.accent)
     .sheet(isPresented: $showAddDevice) {
       AddDeviceView(store: store)
         .environment(\.theme, theme)
         .tint(theme.accent)
+        .preferredColorScheme(themeStore.colorMode.colorScheme)
     }
     .sheet(isPresented: $showSettings) {
       AppSettingsView(themeStore: themeStore)
         .tint(theme.accent)
+        .preferredColorScheme(themeStore.colorMode.colorScheme)
     }
     .environment(\.theme, theme)
+    .environment(\.colorMode, themeStore.colorMode)
   }
 
-  // MARK: - Empty State
+  // MARK: - Hero Section
 
-  private var emptyState: some View {
-    VStack(spacing: 32) {
-      Spacer(minLength: 60)
+  private var heroSection: some View {
+    VStack(spacing: 0) {
+      DeviceHeroView(theme: theme, colorScheme: effectiveScheme)
+        .frame(height: store.devices.isEmpty ? 360 : 240)
+        .clipped()
 
-      // Animated display icon
-      ZStack {
-        Circle()
-          .fill(theme.accent.opacity(0.15))
-          .frame(width: 140, height: 140)
-        Circle()
-          .fill(theme.accent.opacity(0.08))
-          .frame(width: 180, height: 180)
-        Image(systemName: "display")
-          .font(.system(size: 64, weight: .thin))
-          .foregroundStyle(theme.accent)
+      if store.devices.isEmpty {
+        emptyCallToAction
+          .padding(.top, 8)
       }
+    }
+  }
 
-      VStack(spacing: 10) {
-        Text("No KVM Devices")
-          .font(.title2.weight(.bold))
-          .foregroundStyle(.primary)
-        Text("Scan your local network to discover a JetKVM, add one manually, or sign in to JetKVM Cloud.")
+  private var emptyCallToAction: some View {
+    VStack(spacing: 16) {
+      VStack(spacing: 6) {
+        Text("No KVM Devices Yet")
+          .font(.title3.weight(.bold))
+        Text("Scan your local network, add a device manually, or sign in to JetKVM Cloud.")
           .font(.subheadline)
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
-          .lineSpacing(3)
+          .padding(.horizontal, 32)
       }
-      .padding(.horizontal, 8)
 
-      VStack(spacing: 12) {
+      HStack(spacing: 12) {
         Button {
           showAddDevice = true
         } label: {
-          Label("Add KVM Device", systemImage: "plus")
+          Label("Add Device", systemImage: "plus")
+            .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
+            .padding(.vertical, 12)
+            .background(theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .foregroundStyle(.white)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .tint(theme.accent)
-
-        HStack(spacing: 20) {
-          featureHint(icon: "wifi", label: "Local")
-          featureHint(icon: "cloud", label: "Cloud")
-          featureHint(icon: "network.badge.shield.half.filled", label: "Tailscale")
-        }
-        .padding(.top, 4)
+        .buttonStyle(.plain)
       }
+      .padding(.horizontal, 24)
+
+      HStack(spacing: 24) {
+        connectionChip(icon: "wifi", label: "Local Network")
+        connectionChip(icon: "cloud", label: "Cloud")
+        connectionChip(icon: "network.badge.shield.half.filled", label: "Tailscale")
+      }
+      .padding(.top, 4)
     }
-    .padding()
-    .frame(maxWidth: .infinity)
+    .padding(.vertical, 20)
   }
 
-  private func featureHint(icon: String, label: String) -> some View {
-    VStack(spacing: 4) {
+  private func connectionChip(icon: String, label: String) -> some View {
+    VStack(spacing: 5) {
       Image(systemName: icon)
-        .font(.title3)
-        .foregroundStyle(theme.accent.opacity(0.8))
+        .font(.callout)
+        .foregroundStyle(theme.accent)
       Text(label)
-        .font(.caption)
+        .font(.caption2)
         .foregroundStyle(.secondary)
     }
   }
 
-  // MARK: - Device Grid
+  // MARK: - Device List
 
   @ViewBuilder
-  private var deviceGrid: some View {
-    if !store.localDevices.isEmpty {
-      deviceSection(title: "Local Network", icon: "wifi", devices: store.localDevices)
-    }
-    if !store.cloudDevices.isEmpty {
-      deviceSection(title: "Cloud", icon: "cloud", devices: store.cloudDevices)
-    }
-    if !store.tailscaleDevices.isEmpty {
-      deviceSection(title: "Tailscale", icon: "network.badge.shield.half.filled", devices: store.tailscaleDevices)
+  private var deviceListSection: some View {
+    if !store.devices.isEmpty {
+      VStack(spacing: 20) {
+        if !store.localDevices.isEmpty {
+          deviceSection(title: "Local Network", icon: "wifi", devices: store.localDevices)
+        }
+        if !store.cloudDevices.isEmpty {
+          deviceSection(title: "Cloud", icon: "cloud", devices: store.cloudDevices)
+        }
+        if !store.tailscaleDevices.isEmpty {
+          deviceSection(title: "Tailscale", icon: "network.badge.shield.half.filled", devices: store.tailscaleDevices)
+        }
+      }
+      .padding(.horizontal, 16)
+      .padding(.top, 20)
     }
   }
 
   @ViewBuilder
   private func deviceSection(title: String, icon: String, devices: [KVMDevice]) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
         Image(systemName: icon)
-          .font(.subheadline.weight(.semibold))
+          .font(.caption.weight(.bold))
           .foregroundStyle(theme.accent)
-        Text(title)
-          .font(.subheadline.weight(.semibold))
+        Text(title.uppercased())
+          .font(.caption.weight(.bold))
           .foregroundStyle(.secondary)
+          .kerning(0.5)
         Spacer()
         Text("\(devices.count)")
-          .font(.caption.weight(.medium))
+          .font(.caption2.weight(.semibold))
           .foregroundStyle(.secondary)
           .padding(.horizontal, 8)
           .padding(.vertical, 3)
-          .background(.secondary.opacity(0.15), in: Capsule())
+          .background(.secondary.opacity(0.12), in: Capsule())
       }
+      .padding(.horizontal, 4)
 
-      VStack(spacing: 10) {
+      VStack(spacing: 8) {
         ForEach(devices) { device in
-          DeviceCardView(device: device, theme: theme) {
+          DeviceCardView(
+            device: device,
+            theme: theme,
+            colorScheme: effectiveScheme
+          ) {
             startSession(device: device)
           } onDelete: {
             store.remove(device)
@@ -186,89 +206,183 @@ struct ContentView: View {
   }
 }
 
+// MARK: - Hero Device View
+
+struct DeviceHeroView: View {
+  let theme: AppTheme
+  let colorScheme: ColorScheme
+
+  @State private var floatOffset: CGFloat = 0
+  @State private var glowOpacity: Double = 0.4
+  @State private var rotationAngle: Double = 0
+  @State private var appeared = false
+
+  var body: some View {
+    ZStack {
+      // Radial glow behind device
+      RadialGradient(
+        colors: [theme.accent.opacity(glowOpacity), .clear],
+        center: .center,
+        startRadius: 10,
+        endRadius: 160
+      )
+      .scaleEffect(x: 2, y: 1)
+      .offset(y: 20)
+      .blur(radius: 20)
+
+      // Device image with floating + slight tilt
+      Image("JetKVMDevice")
+        .resizable()
+        .scaledToFit()
+        .frame(maxWidth: 340)
+        .shadow(color: theme.accent.opacity(0.25), radius: 30, x: 0, y: 20)
+        .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.15), radius: 20, x: 0, y: 10)
+        .offset(y: floatOffset)
+        .rotation3DEffect(
+          .degrees(rotationAngle),
+          axis: (x: 0.1, y: 1, z: 0),
+          perspective: 0.5
+        )
+        .scaleEffect(appeared ? 1 : 0.85)
+        .opacity(appeared ? 1 : 0)
+
+      // Reflection / shimmer bar
+      LinearGradient(
+        colors: [.clear, theme.accent.opacity(0.06), .clear],
+        startPoint: .leading,
+        endPoint: .trailing
+      )
+      .frame(height: 2)
+      .offset(y: 60 + floatOffset)
+      .blur(radius: 4)
+    }
+    .onAppear {
+      withAnimation(.spring(duration: 0.8, bounce: 0.3)) {
+        appeared = true
+        rotationAngle = 2
+      }
+      // Floating animation
+      withAnimation(
+        .easeInOut(duration: 3.2)
+        .repeatForever(autoreverses: true)
+        .delay(0.8)
+      ) {
+        floatOffset = -12
+      }
+      // Glow pulse
+      withAnimation(
+        .easeInOut(duration: 2.5)
+        .repeatForever(autoreverses: true)
+        .delay(0.5)
+      ) {
+        glowOpacity = 0.65
+      }
+      // Subtle rock
+      withAnimation(
+        .easeInOut(duration: 5)
+        .repeatForever(autoreverses: true)
+        .delay(1)
+      ) {
+        rotationAngle = -2
+      }
+    }
+  }
+}
+
 // MARK: - Device Card
 
 struct DeviceCardView: View {
   let device: KVMDevice
   let theme: AppTheme
+  let colorScheme: ColorScheme
   let onTap: () -> Void
   let onDelete: () -> Void
 
   @State private var isPressing = false
-  @State private var pulseAnimation = false
+  @State private var appeared = false
 
   var body: some View {
     Button(action: onTap) {
-      HStack(spacing: 16) {
-        // Icon with gradient background
+      HStack(spacing: 14) {
+        // Icon
         ZStack {
-          RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(LinearGradient(
-              colors: [theme.accent.opacity(0.3), theme.secondaryAccent.opacity(0.15)],
-              startPoint: .topLeading,
-              endPoint: .bottomTrailing
-            ))
-            .frame(width: 56, height: 56)
+          RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(
+              LinearGradient(
+                colors: [theme.accent.opacity(0.25), theme.secondaryAccent.opacity(0.12)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+              )
+            )
+            .frame(width: 52, height: 52)
 
-          Image(systemName: "display")
-            .font(.title2)
-            .foregroundStyle(theme.accent)
+          Image("JetKVMDevice")
+            .resizable()
+            .scaledToFill()
+            .frame(width: 52, height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .saturation(0.6)
+            .overlay(
+              RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(theme.accent.opacity(0.25))
+            )
         }
 
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
           Text(device.name)
             .font(.headline)
             .foregroundStyle(.primary)
             .lineLimit(1)
-
-          Text(device.connectionType == .cloud
-               ? "cloud.jetkvm.com"
-               : "\(device.host):\(device.port)")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .monospaced()
-            .lineLimit(1)
-
-          // Connection type badge
+          Text(
+            device.connectionType == .cloud
+              ? "cloud.jetkvm.com"
+              : "\(device.host):\(device.port)"
+          )
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .monospaced()
+          .lineLimit(1)
           Label(device.connectionType.displayName, systemImage: device.connectionType.systemImage)
             .font(.caption2.weight(.medium))
             .foregroundStyle(theme.accent)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .background(theme.accent.opacity(0.12), in: Capsule())
         }
 
         Spacer()
 
-        // Pulse + chevron
-        ZStack {
-          Circle()
-            .fill(theme.accent.opacity(0.15))
-            .frame(width: 32, height: 32)
-            .scaleEffect(pulseAnimation ? 1.3 : 1.0)
-            .opacity(pulseAnimation ? 0 : 0.8)
-
-          Image(systemName: "chevron.right")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(theme.accent.opacity(0.7))
-        }
+        Image(systemName: "chevron.right")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(theme.accent.opacity(0.6))
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 14)
+      .padding(.horizontal, 14)
+      .padding(.vertical, 12)
       .background(
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .fill(theme.cardBackground)
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(theme.cardBackground(for: colorScheme))
+          .shadow(
+            color: colorScheme == .dark
+              ? theme.accent.opacity(0.08)
+              : .black.opacity(0.06),
+            radius: 8, x: 0, y: 4
+          )
           .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-              .stroke(theme.accent.opacity(isPressing ? 0.5 : 0.12), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+              .stroke(
+                theme.accent.opacity(isPressing ? 0.5 : 0.1),
+                lineWidth: 1
+              )
           )
       )
-      .scaleEffect(isPressing ? 0.97 : 1.0)
+      .scaleEffect(isPressing ? 0.97 : 1)
+      .opacity(appeared ? 1 : 0)
+      .offset(y: appeared ? 0 : 12)
     }
     .buttonStyle(.plain)
     .onLongPressGesture(minimumDuration: 0, maximumDistance: .infinity) {
-    } onPressingChanged: { pressing in
-      withAnimation(.snappy(duration: 0.15)) { isPressing = pressing }
+    } onPressingChanged: { p in
+      withAnimation(.snappy(duration: 0.15)) { isPressing = p }
     }
     .contextMenu {
       Button("Connect") { onTap() }
@@ -276,8 +390,8 @@ struct DeviceCardView: View {
       Button("Delete", systemImage: "trash", role: .destructive) { onDelete() }
     }
     .onAppear {
-      withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: false).delay(Double.random(in: 0...1.5))) {
-        pulseAnimation = true
+      withAnimation(.spring(duration: 0.5, bounce: 0.2).delay(0.1)) {
+        appeared = true
       }
     }
   }

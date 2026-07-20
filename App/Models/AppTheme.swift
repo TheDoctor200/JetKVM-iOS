@@ -1,6 +1,21 @@
 import SwiftUI
 
+enum AppColorMode: String, CaseIterable, Identifiable {
+  case system, dark, light
+  var id: String { rawValue }
+  var displayName: String {
+    switch self { case .system: return "System"; case .dark: return "Dark"; case .light: return "Light" }
+  }
+  var systemImage: String {
+    switch self { case .system: return "circle.lefthalf.filled"; case .dark: return "moon.fill"; case .light: return "sun.max.fill" }
+  }
+  var colorScheme: ColorScheme? {
+    switch self { case .system: return nil; case .dark: return .dark; case .light: return .light }
+  }
+}
+
 enum AppTheme: String, CaseIterable, Identifiable {
+  case jetkvm
   case graphite
   case terminal
   case ocean
@@ -12,6 +27,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
   var displayName: String {
     switch self {
+    case .jetkvm: return "JetKVM"
     case .graphite: return "Graphite"
     case .terminal: return "Terminal"
     case .ocean: return "Ocean"
@@ -23,17 +39,20 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
   var accent: Color {
     switch self {
+    case .jetkvm: return Color(hex: "#1D4ED8")
     case .graphite: return Color(hex: "#6C6CFF")
-    case .terminal: return Color(hex: "#00FF94")
+    case .terminal: return Color(hex: "#00C875")
     case .ocean: return Color(hex: "#00C8E0")
     case .sunset: return Color(hex: "#FF6B35")
-    case .arctic: return Color(hex: "#5AC8FA")
+    case .arctic: return Color(hex: "#0A84FF")
     case .crimson: return Color(hex: "#FF3B5C")
     }
   }
 
-  var gradientColors: [Color] {
+  // Dark mode colors
+  var darkGradient: [Color] {
     switch self {
+    case .jetkvm: return [Color(hex: "#0A1628"), Color(hex: "#0F2347")]
     case .graphite: return [Color(hex: "#1C1C2E"), Color(hex: "#2D2D44")]
     case .terminal: return [Color(hex: "#001A0D"), Color(hex: "#003320")]
     case .ocean: return [Color(hex: "#001E30"), Color(hex: "#003654")]
@@ -43,8 +62,9 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
   }
 
-  var cardBackground: Color {
+  var darkCardBackground: Color {
     switch self {
+    case .jetkvm: return Color(hex: "#0E1E3A")
     case .graphite: return Color(hex: "#252538")
     case .terminal: return Color(hex: "#001A0D")
     case .ocean: return Color(hex: "#00263A")
@@ -54,26 +74,49 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
   }
 
+  // Light mode colors
+  var lightGradient: [Color] {
+    switch self {
+    case .jetkvm: return [Color(hex: "#EEF2FF"), Color(hex: "#DBEAFE")]
+    case .graphite: return [Color(hex: "#F3F4F6"), Color(hex: "#E5E7EB")]
+    case .terminal: return [Color(hex: "#ECFDF5"), Color(hex: "#D1FAE5")]
+    case .ocean: return [Color(hex: "#ECFEFF"), Color(hex: "#CFFAFE")]
+    case .sunset: return [Color(hex: "#FFF7ED"), Color(hex: "#FFEDD5")]
+    case .arctic: return [Color(hex: "#EFF6FF"), Color(hex: "#DBEAFE")]
+    case .crimson: return [Color(hex: "#FFF1F2"), Color(hex: "#FFE4E6")]
+    }
+  }
+
+  var lightCardBackground: Color {
+    switch self {
+    case .jetkvm: return .white
+    case .graphite: return .white
+    case .terminal: return Color(hex: "#F0FFF8")
+    case .ocean: return Color(hex: "#F0FEFF")
+    case .sunset: return Color(hex: "#FFFAF5")
+    case .arctic: return .white
+    case .crimson: return Color(hex: "#FFF5F7")
+    }
+  }
+
   var secondaryAccent: Color {
     switch self {
+    case .jetkvm: return Color(hex: "#60A5FA")
     case .graphite: return Color(hex: "#A78BFA")
-    case .terminal: return Color(hex: "#00D4FF")
+    case .terminal: return Color(hex: "#34D399")
     case .ocean: return Color(hex: "#34DBFF")
     case .sunset: return Color(hex: "#FFB347")
-    case .arctic: return Color(hex: "#86EFAC")
+    case .arctic: return Color(hex: "#38BDF8")
     case .crimson: return Color(hex: "#FF8FA3")
     }
   }
 
-  var isDark: Bool {
-    switch self {
-    case .arctic: return false
-    default: return true
-    }
+  func gradientColors(for mode: ColorScheme) -> [Color] {
+    mode == .dark ? darkGradient : lightGradient
   }
 
-  var preferredColorScheme: ColorScheme {
-    isDark ? .dark : .light
+  func cardBackground(for mode: ColorScheme) -> Color {
+    mode == .dark ? darkCardBackground : lightCardBackground
   }
 }
 
@@ -91,20 +134,22 @@ extension Color {
 
 @Observable
 class ThemeStore {
-  var current: AppTheme = .graphite {
-    didSet {
-      UserDefaults.standard.set(current.rawValue, forKey: "jetkvm_theme")
-    }
+  var current: AppTheme = .jetkvm {
+    didSet { UserDefaults.standard.set(current.rawValue, forKey: "jetkvm_theme") }
+  }
+  var colorMode: AppColorMode = .system {
+    didSet { UserDefaults.standard.set(colorMode.rawValue, forKey: "jetkvm_color_mode") }
   }
 
   init() {
     if let raw = UserDefaults.standard.string(forKey: "jetkvm_theme"),
-       let theme = AppTheme(rawValue: raw) {
-      current = theme
-    }
+       let t = AppTheme(rawValue: raw) { current = t }
+    if let raw = UserDefaults.standard.string(forKey: "jetkvm_color_mode"),
+       let m = AppColorMode(rawValue: raw) { colorMode = m }
   }
 }
 
 extension EnvironmentValues {
-  @Entry var theme: AppTheme = .graphite
+  @Entry var theme: AppTheme = .jetkvm
+  @Entry var colorMode: AppColorMode = .system
 }
