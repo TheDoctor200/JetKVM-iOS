@@ -18,6 +18,7 @@ enum AddDeviceTab: String, CaseIterable, Identifiable {
 
 struct AddDeviceView: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.theme) private var theme
   let store: DeviceStore
 
   @State private var activeTab: AddDeviceTab = .scan

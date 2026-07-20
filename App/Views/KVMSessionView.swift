@@ -9,11 +9,13 @@ enum SessionPanel: String, Identifiable {
 struct KVMSessionView: View {
   @State var session: KVMSession
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.theme) private var theme
   @State private var activePanel: SessionPanel?
   @State private var showHint = true
   @State private var currentButtons: HIDService.MouseButton = []
-  @State private var terminalOutput = ""
   @State private var showDisconnectAlert = false
+  @State private var controlsVisible = true
+  @State private var hideControlsTask: Task<Void, Never>?
 
   var body: some View {
     ZStack {
@@ -22,7 +24,7 @@ struct KVMSessionView: View {
       VStack(spacing: 0) {
         // Video area
         Group {
-          if let _ = session.manager.videoTrack {
+          if session.manager.videoTrack != nil {
             KVMVideoView(session: session, currentButtons: $currentButtons)
           } else {
             connectionPlaceholder
@@ -30,206 +32,361 @@ struct KVMSessionView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .onTapGesture { dismissHints() }
+        .onTapGesture {
+          withAnimation(.snappy) { showHint = false }
+          scheduleHideControls()
+        }
 
-        // Bottom panel
+        // Bottom slide-up panel
         if let panel = activePanel {
           VStack(spacing: 0) {
-            Divider()
+            // Drag handle
+            Capsule()
+              .fill(.secondary.opacity(0.4))
+              .frame(width: 36, height: 4)
+              .padding(.top, 8)
+              .padding(.bottom, 4)
             panelView(for: panel)
               .frame(maxHeight: panelHeight(for: panel))
           }
-          .transition(.move(edge: .bottom))
+          .background(.ultraThickMaterial)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
         }
       }
 
-      // Connection state overlay
-      if shouldShowOverlay {
-        connectionOverlay
+      // Overlays
+      if shouldShowOverlay { connectionOverlay }
+
+      // Top HUD bar (auto-hides)
+      if controlsVisible || !session.isConnected {
+        VStack {
+          hudBar
+            .transition(.move(edge: .top).combined(with: .opacity))
+          Spacer()
+          if session.isConnected {
+            bottomControls
+              .transition(.move(edge: .bottom).combined(with: .opacity))
+          }
+        }
+        .ignoresSafeArea(edges: .bottom)
       }
 
-      // Hint overlay
+      // Touch hint
       if showHint && session.isConnected {
         hintOverlay
-          .transition(.opacity)
           .onAppear {
             Task {
-              try? await Task.sleep(nanoseconds: 4_000_000_000)
+              try? await Task.sleep(nanoseconds: 3_500_000_000)
               withAnimation { showHint = false }
             }
           }
       }
     }
     .ignoresSafeArea(.keyboard)
-    .navigationTitle(session.device.name)
-    .navigationBarTitleDisplayMode(.inline)
-    .navigationBarBackButtonHidden()
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button {
-          if session.isConnected {
-            showDisconnectAlert = true
-          } else {
-            disconnect()
-          }
-        } label: {
-          Image(systemName: "xmark")
-        }
-        .accessibilityLabel("Disconnect")
-      }
-
-      ToolbarItemGroup(placement: .primaryAction) {
-        // Connection indicator
-        connectionStatusButton
-
-        Button {
-          withAnimation(.snappy) {
-            activePanel = activePanel == .keyboard ? nil : .keyboard
-          }
-        } label: {
-          Image(systemName: "keyboard")
-        }
-        .accessibilityLabel("Keyboard")
-        .tint(activePanel == .keyboard ? .accentColor : nil)
-
-        Menu {
-          Button {
-            withAnimation(.snappy) {
-              activePanel = activePanel == .power ? nil : .power
-            }
-          } label: {
-            Label("Power Control", systemImage: "power")
-          }
-
-          Button {
-            withAnimation(.snappy) {
-              activePanel = activePanel == .settings ? nil : .settings
-            }
-          } label: {
-            Label("Device Settings", systemImage: "gear")
-          }
-
-          Button {
-            withAnimation(.snappy) {
-              activePanel = activePanel == .terminal ? nil : .terminal
-            }
-          } label: {
-            Label("Terminal", systemImage: "terminal")
-          }
-        } label: {
-          Image(systemName: "ellipsis.circle")
-        }
-        .accessibilityLabel("More options")
-      }
-    }
+    .navigationBarHidden(true)
     .alert("Disconnect?", isPresented: $showDisconnectAlert) {
       Button("Cancel", role: .cancel) {}
       Button("Disconnect", role: .destructive) { disconnect() }
     } message: {
-      Text("Your KVM session will end.")
+      Text("Your active KVM session will end.")
     }
     .task { session.connect() }
     .onDisappear { session.disconnect() }
+    .onAppear { scheduleHideControls() }
   }
 
-  // MARK: - Subviews
+  // MARK: - HUD Bar
+
+  private var hudBar: some View {
+    HStack(spacing: 12) {
+      // Back / disconnect
+      Button {
+        if session.isConnected { showDisconnectAlert = true } else { disconnect() }
+      } label: {
+        Image(systemName: "xmark")
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundStyle(.white)
+          .frame(width: 32, height: 32)
+          .background(.white.opacity(0.2), in: Circle())
+      }
+      .accessibilityLabel("Disconnect")
+
+      // Device name + status
+      VStack(alignment: .leading, spacing: 2) {
+        Text(session.device.name)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(.white)
+          .lineLimit(1)
+        HStack(spacing: 5) {
+          Circle()
+            .fill(statusColor)
+            .frame(width: 6, height: 6)
+          Text(statusLabel)
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.75))
+          if session.isConnected && session.manager.latencyMs > 0 {
+            Text("·")
+              .foregroundStyle(.white.opacity(0.4))
+            Text("\(session.manager.latencyMs) ms")
+              .font(.caption2)
+              .foregroundStyle(.white.opacity(0.75))
+          }
+          // Connection type
+          Label(session.device.connectionType.displayName,
+                systemImage: session.device.connectionType.systemImage)
+            .font(.caption2)
+            .foregroundStyle(theme.accent.opacity(0.9))
+            .labelStyle(.iconOnly)
+        }
+      }
+
+      Spacer()
+
+      // Keyboard toggle
+      toolbarButton(
+        icon: "keyboard",
+        label: "Keyboard",
+        active: activePanel == .keyboard
+      ) {
+        withAnimation(.snappy) { activePanel = activePanel == .keyboard ? nil : .keyboard }
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 10)
+    .padding(.top, 44) // safe area
+    .background(
+      LinearGradient(
+        colors: [.black.opacity(0.7), .clear],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    )
+  }
+
+  // MARK: - Bottom Controls
+
+  private var bottomControls: some View {
+    HStack(spacing: 16) {
+      Spacer()
+
+      toolbarButton(icon: "bolt.circle", label: "Power Control", active: activePanel == .power) {
+        withAnimation(.snappy) { activePanel = activePanel == .power ? nil : .power }
+      }
+
+      toolbarButton(icon: "terminal", label: "Terminal", active: activePanel == .terminal) {
+        withAnimation(.snappy) { activePanel = activePanel == .terminal ? nil : .terminal }
+      }
+
+      toolbarButton(icon: "gear", label: "Settings", active: activePanel == .settings) {
+        withAnimation(.snappy) { activePanel = activePanel == .settings ? nil : .settings }
+      }
+    }
+    .padding(.horizontal, 20)
+    .padding(.vertical, 12)
+    .padding(.bottom, 20)
+    .background(
+      LinearGradient(
+        colors: [.clear, .black.opacity(0.6)],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    )
+  }
+
+  private func toolbarButton(icon: String, label: String, active: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Image(systemName: icon)
+        .font(.system(size: 18, weight: .medium))
+        .foregroundStyle(active ? theme.accent : .white.opacity(0.85))
+        .frame(width: 44, height: 44)
+        .background(
+          Circle().fill(active ? theme.accent.opacity(0.2) : .white.opacity(0.1))
+        )
+        .overlay(
+          Circle().stroke(active ? theme.accent.opacity(0.5) : .clear, lineWidth: 1)
+        )
+    }
+    .accessibilityLabel(label)
+  }
+
+  // MARK: - Connection Placeholder
 
   private var connectionPlaceholder: some View {
-    VStack(spacing: 16) {
-      Image(systemName: "display")
-        .font(.system(size: 64))
-        .foregroundStyle(.white.opacity(0.3))
-      Text(placeholderMessage)
-        .foregroundStyle(.white.opacity(0.6))
-        .multilineTextAlignment(.center)
+    ZStack {
+      LinearGradient(
+        colors: theme.gradientColors,
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+      )
+
+      VStack(spacing: 20) {
+        ZStack {
+          Circle()
+            .fill(theme.accent.opacity(0.1))
+            .frame(width: 120, height: 120)
+
+          Image(systemName: "display")
+            .font(.system(size: 52, weight: .thin))
+            .foregroundStyle(theme.accent.opacity(0.8))
+        }
+
+        Text(placeholderMessage)
+          .foregroundStyle(.white.opacity(0.7))
+          .multilineTextAlignment(.center)
+          .font(.subheadline)
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
+  // MARK: - Connection Overlay
+
   private var connectionOverlay: some View {
     ZStack {
-      Color.black.opacity(0.6)
-      VStack(spacing: 20) {
-        if case .connecting = session.manager.connectionState {
-          ProgressView()
-            .tint(.white)
-            .scaleEffect(1.5)
-          Text("Connecting to \(session.device.name)…")
-            .foregroundStyle(.white)
-        } else if case .failed(let msg) = session.manager.connectionState {
-          Image(systemName: "exclamationmark.triangle.fill")
-            .font(.system(size: 44))
-            .foregroundStyle(.yellow)
-          Text("Connection Failed")
-            .font(.headline)
-            .foregroundStyle(.white)
-          Text(msg)
-            .font(.subheadline)
-            .foregroundStyle(.white.opacity(0.8))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal)
-          Button("Retry") {
-            session.disconnect()
-            session.connect()
+      Color.black.opacity(0.75)
+        .ignoresSafeArea()
+
+      VStack(spacing: 24) {
+        switch session.manager.connectionState {
+        case .connecting:
+          connectingIndicator
+
+        case .failed(let msg):
+          VStack(spacing: 16) {
+            ZStack {
+              Circle()
+                .fill(.red.opacity(0.15))
+                .frame(width: 80, height: 80)
+              Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 36))
+                .foregroundStyle(.red)
+            }
+            Text("Connection Failed")
+              .font(.title3.weight(.bold))
+              .foregroundStyle(.white)
+            Text(msg)
+              .font(.subheadline)
+              .foregroundStyle(.white.opacity(0.7))
+              .multilineTextAlignment(.center)
+              .padding(.horizontal, 32)
+            Button("Retry") {
+              session.disconnect()
+              session.connect()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(theme.accent)
           }
-          .buttonStyle(.borderedProminent)
-        } else if case .disconnected = session.manager.connectionState {
-          Image(systemName: "wifi.slash")
-            .font(.system(size: 44))
-            .foregroundStyle(.white.opacity(0.7))
-          Text("Disconnected")
-            .foregroundStyle(.white)
-          Button("Reconnect") {
-            session.disconnect()
-            session.connect()
+
+        case .disconnected:
+          VStack(spacing: 16) {
+            ZStack {
+              Circle()
+                .fill(.orange.opacity(0.15))
+                .frame(width: 80, height: 80)
+              Image(systemName: "wifi.slash")
+                .font(.system(size: 36))
+                .foregroundStyle(.orange)
+            }
+            Text("Disconnected")
+              .font(.title3.weight(.bold))
+              .foregroundStyle(.white)
+            Button("Reconnect") {
+              session.disconnect()
+              session.connect()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(theme.accent)
           }
-          .buttonStyle(.borderedProminent)
+
+        default:
+          EmptyView()
         }
       }
     }
-    .ignoresSafeArea()
   }
+
+  private var connectingIndicator: some View {
+    VStack(spacing: 20) {
+      ZStack {
+        // Rings
+        ForEach(0..<3, id: \.self) { i in
+          Circle()
+            .stroke(theme.accent.opacity(0.3 - Double(i) * 0.08), lineWidth: 1.5)
+            .frame(width: CGFloat(60 + i * 30), height: CGFloat(60 + i * 30))
+        }
+        Image(systemName: "display")
+          .font(.system(size: 28, weight: .thin))
+          .foregroundStyle(theme.accent)
+      }
+      .frame(height: 120)
+
+      VStack(spacing: 8) {
+        Text("Connecting…")
+          .font(.headline)
+          .foregroundStyle(.white)
+        Text(session.device.name)
+          .font(.subheadline)
+          .foregroundStyle(.white.opacity(0.6))
+
+        HStack(spacing: 6) {
+          Image(systemName: session.device.connectionType.systemImage)
+            .font(.caption)
+          Text(session.device.connectionType.displayName)
+            .font(.caption)
+        }
+        .foregroundStyle(theme.accent.opacity(0.8))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .background(theme.accent.opacity(0.1), in: Capsule())
+      }
+
+      ProgressView()
+        .tint(theme.accent)
+    }
+  }
+
+  // MARK: - Hint Overlay
 
   private var hintOverlay: some View {
     VStack {
       Spacer()
-      HStack(spacing: 20) {
-        hintItem(icon: "hand.tap", label: "Tap to click")
-        hintItem(icon: "hand.tap.fill", label: "2-finger tap: right-click")
-        hintItem(icon: "hand.draw", label: "Drag to move")
+      HStack(spacing: 0) {
+        hintChip(icon: "hand.tap", text: "Tap\nleft click")
+        Divider().frame(height: 30).padding(.horizontal, 8)
+        hintChip(icon: "hand.tap.fill", text: "2-finger\nright click")
+        Divider().frame(height: 30).padding(.horizontal, 8)
+        hintChip(icon: "arrow.up.and.down.and.arrow.left.and.right", text: "Drag\nmove mouse")
+        Divider().frame(height: 30).padding(.horizontal, 8)
+        hintChip(icon: "hand.draw", text: "2-finger drag\nscroll")
       }
       .padding(.horizontal, 20)
-      .padding(.vertical, 12)
-      .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-      .padding(.bottom, 20)
+      .padding(.vertical, 14)
+      .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+      .overlay(
+        RoundedRectangle(cornerRadius: 18)
+          .stroke(.white.opacity(0.12), lineWidth: 1)
+      )
+      .padding(.horizontal, 20)
+      .padding(.bottom, 120)
     }
-    .padding(.horizontal)
+    .transition(.move(edge: .bottom).combined(with: .opacity))
   }
 
-  private func hintItem(icon: String, label: String) -> some View {
-    VStack(spacing: 4) {
+  private func hintChip(icon: String, text: String) -> some View {
+    VStack(spacing: 5) {
       Image(systemName: icon)
-        .foregroundStyle(.white)
-      Text(label)
+        .font(.system(size: 16))
+        .foregroundStyle(theme.accent)
+      Text(text)
         .font(.caption2)
-        .foregroundStyle(.white.opacity(0.8))
+        .foregroundStyle(.white.opacity(0.7))
         .multilineTextAlignment(.center)
+        .lineSpacing(1)
     }
+    .frame(maxWidth: .infinity)
   }
 
-  private var connectionStatusButton: some View {
-    HStack(spacing: 4) {
-      Circle()
-        .fill(statusColor)
-        .frame(width: 8, height: 8)
-      if session.isConnected && session.manager.latencyMs > 0 {
-        Text("\(session.manager.latencyMs)ms")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
-    }
-    .accessibilityLabel("Connection: \(statusLabel)")
-  }
+  // MARK: - Panel Views
 
   @ViewBuilder
   private func panelView(for panel: SessionPanel) -> some View {
@@ -260,7 +417,7 @@ struct KVMSessionView: View {
 
   private var placeholderMessage: String {
     switch session.manager.connectionState {
-    case .connecting: return "Establishing connection…"
+    case .connecting: return "Establishing WebRTC connection…"
     case .connected: return "Waiting for video stream…"
     case .disconnected: return "Disconnected"
     case .failed(let msg): return msg
@@ -289,15 +446,24 @@ struct KVMSessionView: View {
 
   private func panelHeight(for panel: SessionPanel) -> CGFloat {
     switch panel {
-    case .keyboard: return 260
-    case .power, .settings: return 400
-    case .terminal: return 300
+    case .keyboard: return 270
+    case .power, .settings: return 420
+    case .terminal: return 320
     }
   }
 
-  private func dismissHints() {
-    withAnimation { showHint = false }
-    activePanel = nil
+  private func scheduleHideControls() {
+    hideControlsTask?.cancel()
+    withAnimation(.snappy) { controlsVisible = true }
+    hideControlsTask = Task {
+      try? await Task.sleep(nanoseconds: 4_000_000_000)
+      guard !Task.isCancelled else { return }
+      await MainActor.run {
+        if activePanel == nil && session.isConnected {
+          withAnimation(.easeOut(duration: 0.4)) { controlsVisible = false }
+        }
+      }
+    }
   }
 
   private func disconnect() {
@@ -306,50 +472,47 @@ struct KVMSessionView: View {
   }
 }
 
+// MARK: - Terminal
+
 struct TerminalView: View {
   let session: KVMSession
   @State private var command = ""
-  @State private var history: [String] = []
 
   var body: some View {
     VStack(spacing: 0) {
       ScrollViewReader { proxy in
         ScrollView {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            Text(session.terminalOutput)
-              .font(.system(.caption, design: .monospaced))
-              .foregroundStyle(.green)
-              .textSelection(.enabled)
-              .id("bottom")
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(8)
+          Text(session.terminalOutput.isEmpty ? "No output yet…" : session.terminalOutput)
+            .font(.system(.caption, design: .monospaced))
+            .foregroundStyle(session.terminalOutput.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.green))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .id("end")
         }
         .background(Color.black)
         .onChange(of: session.terminalOutput) { _, _ in
-          proxy.scrollTo("bottom")
+          proxy.scrollTo("end", anchor: .bottom)
         }
       }
 
       Divider()
 
-      HStack {
+      HStack(spacing: 8) {
         Text("$")
           .foregroundStyle(.green)
-          .monospaced()
+          .font(.system(.body, design: .monospaced))
         TextField("Command…", text: $command)
           .autocorrectionDisabled()
           .autocapitalization(.none)
-          .monospaced()
+          .font(.system(.body, design: .monospaced))
           .onSubmit {
             session.manager.sendToTerminal(command + "\n")
-            history.append(command)
             command = ""
           }
       }
       .padding(.horizontal, 12)
-      .padding(.vertical, 8)
-      .background(Color.black)
+      .padding(.vertical, 10)
+      .background(.black)
     }
   }
 }
