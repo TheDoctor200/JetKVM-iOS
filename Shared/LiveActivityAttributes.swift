@@ -12,3 +12,4 @@ struct KVMConnectionAttributes: ActivityAttributes {
   var deviceName: String
   var deviceId: String
 }
+ 

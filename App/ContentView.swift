@@ -8,6 +8,7 @@ struct ContentView: View {
   @State private var activeSession: KVMSession?
   @State private var navigateToSession = false
   @Environment(\.colorScheme) private var systemScheme
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   var effectiveScheme: ColorScheme {
     themeStore.colorMode.colorScheme ?? systemScheme
@@ -15,51 +16,14 @@ struct ContentView: View {
 
   var theme: AppTheme { themeStore.current }
 
-  var body: some View {
-    NavigationStack {
-      ZStack {
-        // Background gradient
-        LinearGradient(
-          colors: theme.gradientColors(for: effectiveScheme),
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
+  var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
-        ScrollView {
-          VStack(spacing: 0) {
-            heroSection
-            deviceListSection
-          }
-          .padding(.bottom, 40)
-        }
-      }
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbarBackground(.clear, for: .navigationBar)
-      .toolbarColorScheme(effectiveScheme == .dark ? .dark : .light, for: .navigationBar)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          Image("JetKVMLogo")
-            .resizable()
-            .scaledToFit()
-            .frame(height: 22)
-            .colorMultiply(effectiveScheme == .dark ? .white : .primary)
-        }
-        ToolbarItem(placement: .primaryAction) {
-          Button("Add Device", systemImage: "plus.circle.fill") { showAddDevice = true }
-            .tint(theme.accent)
-        }
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Settings", systemImage: "gearshape") { showSettings = true }
-            .tint(theme.accent)
-        }
-      }
-      .navigationDestination(isPresented: $navigateToSession) {
-        if let session = activeSession {
-          KVMSessionView(session: session)
-            .environment(\.theme, theme)
-            .environment(\.colorMode, themeStore.colorMode)
-        }
+  var body: some View {
+    Group {
+      if isRegularWidth {
+        regularWidthRoot
+      } else {
+        compactRoot
       }
     }
     .preferredColorScheme(themeStore.colorMode.colorScheme)
@@ -77,6 +41,158 @@ struct ContentView: View {
     }
     .environment(\.theme, theme)
     .environment(\.colorMode, themeStore.colorMode)
+  }
+
+  private var homeContent: some View {
+    ZStack {
+      LinearGradient(
+        colors: theme.gradientColors(for: effectiveScheme),
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+      )
+      .ignoresSafeArea()
+
+      ScrollView {
+        VStack(spacing: 0) {
+          heroSection
+          deviceListSection
+        }
+        .padding(.bottom, 40)
+      }
+      .frame(maxWidth: isRegularWidth ? 900 : .infinity)
+    }
+  }
+
+  private var compactRoot: some View {
+    NavigationStack {
+      homeContent
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarColorScheme(effectiveScheme == .dark ? .dark : .light, for: .navigationBar)
+        .toolbar { appToolbar }
+        .navigationDestination(isPresented: $navigateToSession) {
+          if let session = activeSession {
+            KVMSessionView(session: session)
+              .environment(\.theme, theme)
+              .environment(\.colorMode, themeStore.colorMode)
+          }
+        }
+    }
+  }
+
+  private var regularWidthRoot: some View {
+    NavigationSplitView {
+      iPadSidebar
+        .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 420)
+    } detail: {
+      iPadDetail
+    }
+    .navigationSplitViewStyle(.balanced)
+    .toolbar { appToolbar }
+  }
+
+  private var iPadSidebar: some View {
+    List {
+      if store.devices.isEmpty {
+        Text("No devices yet")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      if !store.localDevices.isEmpty {
+        iPadSection(title: "Local Network", icon: "wifi", devices: store.localDevices)
+      }
+      if !store.cloudDevices.isEmpty {
+        iPadSection(title: "Cloud", icon: "cloud", devices: store.cloudDevices)
+      }
+      if !store.tailscaleDevices.isEmpty {
+        iPadSection(title: "Tailscale", icon: "network.badge.shield.half.filled", devices: store.tailscaleDevices)
+      }
+    }
+    .listStyle(.sidebar)
+    .navigationTitle("JetKVM")
+  }
+
+  @ViewBuilder
+  private func iPadSection(title: String, icon: String, devices: [KVMDevice]) -> some View {
+    Section {
+      ForEach(devices) { device in
+        Button {
+          startSession(device: device)
+        } label: {
+          iPadDeviceRow(device: device)
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+          Button("Delete", systemImage: "trash", role: .destructive) {
+            removeDevice(device)
+          }
+        }
+      }
+    } header: {
+      Label(title, systemImage: icon)
+    }
+  }
+
+  private func iPadDeviceRow(device: KVMDevice) -> some View {
+    HStack(spacing: 10) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(device.name)
+          .font(.headline)
+          .lineLimit(1)
+        Text(device.connectionType == .cloud ? "cloud.jetkvm.com" : "\(device.host):\(device.port)")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+      Spacer()
+      if activeSession?.device.id == device.id {
+        Image(systemName: "checkmark.circle.fill")
+          .foregroundStyle(theme.accent)
+      }
+    }
+    .padding(.vertical, 2)
+  }
+
+  @ViewBuilder
+  private var iPadDetail: some View {
+    if let session = activeSession {
+      KVMSessionView(session: session)
+        .environment(\.theme, theme)
+        .environment(\.colorMode, themeStore.colorMode)
+    } else {
+      ContentUnavailableView(
+        "Select a Device",
+        systemImage: "desktopcomputer",
+        description: Text("Choose a JetKVM device from the sidebar to start a session.")
+      )
+      .background {
+        LinearGradient(
+          colors: theme.gradientColors(for: effectiveScheme),
+          startPoint: .topLeading,
+          endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+      }
+    }
+  }
+
+  @ToolbarContentBuilder
+  private var appToolbar: some ToolbarContent {
+    ToolbarItem(placement: .principal) {
+      Image("JetKVMLogo")
+        .resizable()
+        .scaledToFit()
+        .frame(height: 22)
+        .colorMultiply(effectiveScheme == .dark ? .white : .primary)
+    }
+    ToolbarItem(placement: .primaryAction) {
+      Button("Add Device", systemImage: "plus.circle.fill") { showAddDevice = true }
+        .tint(theme.accent)
+    }
+    ToolbarItem(placement: .cancellationAction) {
+      Button("Settings", systemImage: "gearshape") { showSettings = true }
+        .tint(theme.accent)
+    }
   }
 
   // MARK: - Hero Section
@@ -193,7 +309,7 @@ struct ContentView: View {
           ) {
             startSession(device: device)
           } onDelete: {
-            store.remove(device)
+            removeDevice(device)
           }
         }
       }
@@ -202,7 +318,14 @@ struct ContentView: View {
 
   private func startSession(device: KVMDevice) {
     activeSession = KVMSession(device: device)
-    navigateToSession = true
+    navigateToSession = !isRegularWidth
+  }
+
+  private func removeDevice(_ device: KVMDevice) {
+    if activeSession?.device.id == device.id {
+      activeSession = nil
+    }
+    store.remove(device)
   }
 }
 
@@ -228,7 +351,6 @@ struct DeviceHeroView: View {
       )
       .scaleEffect(x: 2, y: 1)
       .offset(y: 20)
-      .blur(radius: 20)
 
       // Device image with floating + slight tilt
       Image("JetKVMDevice")
