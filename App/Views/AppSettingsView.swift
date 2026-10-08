@@ -4,342 +4,179 @@ struct AppSettingsView: View {
   @Bindable var themeStore: ThemeStore
   @Environment(\.dismiss) private var dismiss
   @Environment(\.colorScheme) private var systemScheme
+  @State private var didCopySupportInfo = false
+  @State private var copyCount = 0
 
-  var effectiveScheme: ColorScheme {
-    themeStore.colorMode.colorScheme ?? systemScheme
-  }
+  private var effectiveScheme: ColorScheme { themeStore.colorMode.colorScheme ?? systemScheme }
 
   var body: some View {
     NavigationStack {
-      ZStack {
-        LinearGradient(
-          colors: themeStore.current.gradientColors(for: effectiveScheme),
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
-
-        ScrollView {
-          VStack(spacing: 28) {
-            // Live preview card
-            livePreviewCard
-              .padding(.horizontal, 20)
-              .padding(.top, 12)
-
-            // Appearance mode
-            appearanceModeSection
-              .padding(.horizontal, 20)
-
-            // Color themes
-            colorThemeSection
-              .padding(.horizontal, 20)
-
-            Spacer(minLength: 20)
+      Form {
+        Section {
+          Picker("Appearance", selection: $themeStore.colorMode) {
+            ForEach(AppColorMode.allCases) { mode in
+              Text(mode.displayName).tag(mode)
+            }
           }
-          .padding(.bottom, 40)
+          .pickerStyle(.segmented)
+        } header: {
+          Text("Appearance")
+        } footer: {
+          Text("Follow your device setting or choose a fixed appearance.")
         }
+        .listRowBackground(themeStore.current.cardBackground(for: effectiveScheme))
+
+        Section {
+          LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 10)], spacing: 16) {
+            ForEach(themeStore.availableThemes) { theme in
+              ThemeChipView(theme: theme, isSelected: themeStore.current == theme) {
+                withAnimation(.snappy) { themeStore.current = theme }
+              }
+            }
+          }
+          .padding(.vertical, 8)
+          .listRowBackground(Color.clear)
+        } header: {
+          HStack {
+            Text("Color Theme")
+            Spacer()
+            if !themeStore.isDefault {
+              Button("Reset") {
+                withAnimation(.snappy) { themeStore.resetToDefaults() }
+              }
+              .textCase(nil)
+            }
+          }
+        }
+
+        
+        Section("Network") {
+          Button(action: {
+            if let url = URL(string: "tailscale://") {
+              UIApplication.shared.open(url)
+            }
+          }) {
+            Label("Open Tailscale", systemImage: "network")
+          }
+          .accessibilityHint("Opens the Tailscale app to manually enable the VPN")
+        }
+
+        Section("About") {
+          HStack(spacing: 14) {
+            ThemedAppIcon(theme: themeStore.current, size: 52)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(AppInfo.name).font(.headline)
+              Text("Version \(AppInfo.versionAndBuild)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            }
+          }
+          .padding(.vertical, 4)
+          .accessibilityElement(children: .combine)
+          .contentShape(Rectangle())
+          .onLongPressGesture(minimumDuration: 1, perform: unlockRainbow)
+          .accessibilityHint("Touch and hold to reveal a hidden theme")
+          .accessibilityAction(named: Text("Unlock Rainbow theme"), unlockRainbow)
+
+          ForEach(AppLink.allCases) { link in
+            Link(destination: link.url) {
+              Label(link.title, systemImage: link.systemImage)
+            }
+            .accessibilityHint("Opens in Safari")
+          }
+
+          Button {
+            copySupportInfo()
+          } label: {
+            Label(didCopySupportInfo ? "Copied" : "Copy Support Info",
+                  systemImage: didCopySupportInfo ? "checkmark" : "doc.on.doc")
+          }
+          .accessibilityHint("Copies the app version, system version, and device model")
+        }
+        .listRowBackground(themeStore.current.cardBackground(for: effectiveScheme))
       }
-      .toolbarBackground(.clear, for: .navigationBar)
-      .toolbarColorScheme(effectiveScheme == .dark ? .dark : .light, for: .navigationBar)
-      .navigationTitle("Appearance")
+      .scrollContentBackground(.hidden)
+      .background {
+        ThemeBackdrop(theme: themeStore.current, colorScheme: effectiveScheme, intensity: 0.3)
+          .ignoresSafeArea()
+      }
+      .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
           Button("Done") { dismiss() }
-            .fontWeight(.semibold)
-            .tint(themeStore.current.accent)
         }
       }
+      .sensoryFeedback(.success, trigger: copyCount)
+      .sensoryFeedback(.success, trigger: themeStore.rainbowUnlocked)
     }
     .preferredColorScheme(themeStore.colorMode.colorScheme)
-    .tint(themeStore.current.accent)
+    .tint(themeStore.current.controlTint(for: effectiveScheme))
   }
 
-  // MARK: - Live Preview
+  private func unlockRainbow() {
+    withAnimation(.snappy) { themeStore.unlockRainbow() }
+  }
 
-  private var livePreviewCard: some View {
-    VStack(spacing: 0) {
-      // Preview header
-      HStack {
-        Image("JetKVMLogo")
-          .resizable()
-          .scaledToFit()
-          .frame(height: 18)
-          .colorMultiply(effectiveScheme == .dark ? .white : .black)
-        Spacer()
-        Circle()
-          .fill(themeStore.current.accent)
-          .frame(width: 8, height: 8)
-        Text("Live Preview")
-          .font(.caption2)
-          .foregroundStyle(.secondary)
-      }
-      .padding(.horizontal, 14)
-      .padding(.vertical, 10)
-
-      Divider().opacity(0.3)
-
-      // Mini device preview
-      HStack(spacing: 14) {
-        ZStack {
-          RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(themeStore.current.accent.opacity(0.2))
-            .frame(width: 44, height: 44)
-          Image("JetKVMDevice")
-            .resizable()
-            .scaledToFill()
-            .frame(width: 44, height: 44)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .saturation(0.6)
-            .overlay(
-              RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(themeStore.current.accent.opacity(0.2))
-            )
-        }
-
-        VStack(alignment: .leading, spacing: 3) {
-          Text("Home Server")
-            .font(.subheadline.weight(.semibold))
-          Text("192.168.1.100:80")
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .monospaced()
-          Label("Local", systemImage: "wifi")
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(themeStore.current.accent)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(themeStore.current.accent.opacity(0.12), in: Capsule())
-        }
-
-        Spacer()
-
-        Image(systemName: "chevron.right")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(themeStore.current.accent.opacity(0.6))
-      }
-      .padding(.horizontal, 14)
-      .padding(.vertical, 12)
-      .background(themeStore.current.cardBackground(for: effectiveScheme))
-      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-      .padding(.horizontal, 12)
-      .padding(.bottom, 12)
+  private func copySupportInfo() {
+    UIPasteboard.general.string = AppInfo.supportSummary(appending: [
+      "Theme: \(themeStore.current.displayName), \(themeStore.colorMode.displayName)"
+    ])
+    copyCount += 1
+    withAnimation(.snappy) { didCopySupportInfo = true }
+    let copy = copyCount
+    Task {
+      try? await Task.sleep(for: .seconds(1.6))
+      guard copy == copyCount else { return }
+      withAnimation(.snappy) { didCopySupportInfo = false }
     }
-    .background(themeStore.current.cardBackground(for: effectiveScheme).opacity(0.6))
-    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: 18, style: .continuous)
-        .stroke(themeStore.current.accent.opacity(0.2), lineWidth: 1)
-    )
-    .animation(.snappy, value: themeStore.current)
-    .animation(.snappy, value: themeStore.colorMode)
-  }
-
-  // MARK: - Appearance Mode
-
-  private var appearanceModeSection: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      sectionHeader("Appearance Mode", icon: "circle.lefthalf.filled")
-
-      HStack(spacing: 10) {
-        ForEach(AppColorMode.allCases) { mode in
-          Button {
-            withAnimation(.bouncy) { themeStore.colorMode = mode }
-          } label: {
-            VStack(spacing: 8) {
-              // Mode illustration
-              modeIllustration(mode)
-                .frame(height: 70)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-              HStack(spacing: 4) {
-                Image(systemName: mode.systemImage)
-                  .font(.caption2)
-                Text(mode.displayName)
-                  .font(.caption.weight(.medium))
-              }
-              .foregroundStyle(
-                themeStore.colorMode == mode
-                  ? themeStore.current.accent
-                  : .secondary
-              )
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity)
-            .background(
-              RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(themeStore.current.cardBackground(for: effectiveScheme))
-            )
-            .overlay(
-              RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(
-                  themeStore.colorMode == mode
-                    ? themeStore.current.accent
-                    : Color.secondary.opacity(0.15),
-                  lineWidth: themeStore.colorMode == mode ? 2 : 1
-                )
-            )
-            .shadow(
-              color: themeStore.colorMode == mode
-                ? themeStore.current.accent.opacity(0.2)
-                : .clear,
-              radius: 6, y: 3
-            )
-          }
-          .buttonStyle(.plain)
-        }
-      }
-    }
-  }
-
-  @ViewBuilder
-  private func modeIllustration(_ mode: AppColorMode) -> some View {
-    let isDark = mode == .dark || (mode == .system && systemScheme == .dark)
-
-    ZStack {
-      LinearGradient(
-        colors: isDark
-          ? themeStore.current.darkGradient
-          : themeStore.current.lightGradient,
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-      )
-
-      VStack(spacing: 4) {
-        // Simulated nav bar
-        HStack {
-          RoundedRectangle(cornerRadius: 3)
-            .fill(isDark ? Color.white.opacity(0.6) : Color.black.opacity(0.5))
-            .frame(width: 30, height: 5)
-          Spacer()
-          Circle()
-            .fill(themeStore.current.accent)
-            .frame(width: 8, height: 8)
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-
-        // Simulated device image
-        Image("JetKVMDevice")
-          .resizable()
-          .scaledToFit()
-          .frame(height: 26)
-          .saturation(0.7)
-
-        // Simulated card
-        RoundedRectangle(cornerRadius: 6)
-          .fill(isDark ? themeStore.current.darkCardBackground : themeStore.current.lightCardBackground)
-          .frame(height: 12)
-          .overlay(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 3)
-              .fill(themeStore.current.accent.opacity(0.5))
-              .frame(width: 16, height: 8)
-              .padding(.leading, 4)
-          }
-          .padding(.horizontal, 8)
-
-        Spacer()
-      }
-    }
-  }
-
-  // MARK: - Color Themes
-
-  private var colorThemeSection: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      sectionHeader("Color Theme", icon: "paintpalette")
-
-      LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-        ForEach(AppTheme.allCases) { theme in
-          ThemeChipView(
-            theme: theme,
-            isSelected: themeStore.current == theme,
-            colorScheme: effectiveScheme
-          ) {
-            withAnimation(.bouncy) { themeStore.current = theme }
-          }
-        }
-      }
-    }
-  }
-
-  private func sectionHeader(_ title: String, icon: String) -> some View {
-    Label(title, systemImage: icon)
-      .font(.subheadline.weight(.semibold))
-      .foregroundStyle(.secondary)
   }
 }
 
-// MARK: - Theme Chip
-
-struct ThemeChipView: View {
+private struct ThemeChipView: View {
   let theme: AppTheme
   let isSelected: Bool
-  let colorScheme: ColorScheme
   let onSelect: () -> Void
 
   var body: some View {
     Button(action: onSelect) {
-      VStack(spacing: 0) {
-        // Color swatch preview
-        ZStack {
-          LinearGradient(
-            colors: theme.gradientColors(for: colorScheme),
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-          )
-
-          VStack(spacing: 3) {
-            Spacer()
-            HStack(spacing: 3) {
-              ForEach(0..<3, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 2)
-                  .fill(theme.cardBackground(for: colorScheme).opacity(0.8))
-                  .frame(height: 8)
-              }
+      VStack(spacing: 7) {
+        Circle()
+          .fill(LinearGradient(colors: theme.swatchColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+          .frame(width: 42, height: 42)
+          .overlay {
+            if theme.hasSheen { ThemeSheen().clipShape(Circle()) }
+          }
+          .shadow(color: theme.secondaryAccent.opacity(theme.hasSheen && isSelected ? (theme == .dune ? 0.25 : 0.45) : 0), radius: 8)
+          .overlay {
+            if isSelected {
+              Image(systemName: "checkmark")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(theme.swatchForeground)
+                .frame(width: 24, height: 24)
+                .background(.black.opacity(theme == .rainbow ? 0.6 : 0), in: Circle())
             }
-            .padding(.horizontal, 6)
-            .padding(.bottom, 6)
           }
-
-          // Accent dot
-          Circle()
-            .fill(theme.accent)
-            .frame(width: 14, height: 14)
-            .overlay(Circle().stroke(.white.opacity(0.3), lineWidth: 1))
-            .offset(x: -4, y: -4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .padding(8)
-        }
-        .frame(height: 72)
-
-        // Label
-        HStack(spacing: 4) {
-          Text(theme.displayName)
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.primary)
-            .lineLimit(1)
-          Spacer()
-          if isSelected {
-            Image(systemName: "checkmark.circle.fill")
-              .font(.caption)
-              .foregroundStyle(theme.accent)
+          .padding(4)
+          .overlay {
+            Circle()
+              .strokeBorder(
+                LinearGradient(colors: isSelected ? theme.swatchColors : [.clear], startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 2
+              )
           }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        Text(theme.displayName)
+          .font(.caption)
+          .foregroundStyle(.primary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
       }
-      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-          .stroke(
-            isSelected ? theme.accent : Color.secondary.opacity(0.15),
-            lineWidth: isSelected ? 2 : 1
-          )
-      )
-      .shadow(color: isSelected ? theme.accent.opacity(0.3) : .clear, radius: 6, y: 3)
+      .frame(maxWidth: .infinity)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .accessibilityLabel(theme.displayName)
+    .accessibilityValue(isSelected ? "Selected" : "")
   }
 }
