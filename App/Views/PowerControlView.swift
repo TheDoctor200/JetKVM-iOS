@@ -2,130 +2,186 @@ import SwiftUI
 
 struct PowerControlView: View {
   let session: KVMSession
+  @Environment(\.theme) private var theme
+  @Environment(\.colorScheme) private var colorScheme
   @State private var atxState: ATXState?
-  @State private var dcPowerEnabled = false
+  @State private var dcState: DCPowerState?
   @State private var wolDevices: [WakeOnLanDevice] = []
-  @State private var isLoading = false
-  @State private var error: String?
-  @State private var showConfirm: ATXAction?
+  @State private var confirmAction: ATXAction?
+  @State private var status: StatusMessage?
+  @State private var isLoading = true
 
   var body: some View {
-    List {
-      Section("ATX Power Control") {
-        if let state = atxState {
-          HStack {
-            Label("Power", systemImage: "power")
-            Spacer()
-            Circle()
-              .fill(state.power ? Color.green : Color.red)
-              .frame(width: 10, height: 10)
-            Text(state.power ? "On" : "Off")
-              .foregroundStyle(.secondary)
+    Form {
+      Section {
+        if let atxState {
+          LabeledContent("Power LED") {
+            Label(
+              atxState.power ? "On" : "Off",
+              systemImage: atxState.power ? "circle.fill" : "circle"
+            )
+            .foregroundStyle(atxState.power ? Color.green : Color.secondary)
+            .labelStyle(.titleAndIcon)
           }
+          LabeledContent("Drive activity") {
+            Image(systemName: atxState.hdd ? "circle.fill" : "circle")
+              .foregroundStyle(atxState.hdd ? Color.orange : Color.secondary)
+              .accessibilityLabel(atxState.hdd ? "Active" : "Idle")
+          }
+        } else if isLoading {
+          ProgressView()
+        } else {
+          Text("The ATX extension is not connected.")
+            .foregroundStyle(.secondary)
+        }
 
-          HStack {
-            Label("HDD Activity", systemImage: "internaldrive")
-            Spacer()
-            Circle()
-              .fill(state.hdd ? Color.orange : Color.secondary.opacity(0.3))
-              .frame(width: 10, height: 10)
+        Button("Press power button", systemImage: "power") {
+          confirmAction = .powerShort
+        }
+        Button("Hold power button", systemImage: "power.dotted", role: .destructive) {
+          confirmAction = .powerLong
+        }
+        Button("Reset", systemImage: "arrow.clockwise.circle", role: .destructive) {
+          confirmAction = .reset
+        }
+      } header: {
+        Text("ATX control")
+      } footer: {
+        Text("These require the JetKVM ATX or DC power extension wired to the computer.")
+      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
+
+      if let dcState {
+        Section("DC power") {
+          Toggle(isOn: dcBinding) {
+            Label("Output enabled", systemImage: "bolt.fill")
+          }
+          if dcState.voltage > 0 {
+            LabeledContent("Voltage", value: String(format: "%.1f V", dcState.voltage))
+            LabeledContent("Current", value: String(format: "%.2f A", dcState.current))
+            LabeledContent("Power", value: String(format: "%.1f W", dcState.power))
           }
         }
-
-        Button {
-          showConfirm = .powerShort
-        } label: {
-          Label("Power (Short Press)", systemImage: "power.circle")
-        }
-
-        Button(role: .destructive) {
-          showConfirm = .powerLong
-        } label: {
-          Label("Force Power Off (Long Press)", systemImage: "power.circle.fill")
-        }
-
-        Button(role: .destructive) {
-          showConfirm = .reset
-        } label: {
-          Label("Reset", systemImage: "restart.circle")
-        }
+        .listRowBackground(theme.cardBackground(for: colorScheme))
       }
 
-      Section("DC Power") {
-        Toggle(isOn: $dcPowerEnabled) {
-          Label("DC Power", systemImage: "bolt.circle")
+      Section {
+        if wolDevices.isEmpty {
+          Text("No Wake-on-LAN devices are saved on this JetKVM.")
+            .foregroundStyle(.secondary)
         }
-        .onChange(of: dcPowerEnabled) { _, enabled in
-          Task { try? await session.manager.rpc.setDCPowerState(enabled) }
-        }
-      }
-
-      if !wolDevices.isEmpty {
-        Section("Wake on LAN") {
-          ForEach(wolDevices) { device in
-            Button {
-              sendWOL(device)
-            } label: {
+        ForEach(wolDevices) { device in
+          Button {
+            wake(device)
+          } label: {
+            HStack {
               VStack(alignment: .leading, spacing: 2) {
-                Text(device.name).foregroundStyle(.primary)
+                Text(device.name)
+                  .foregroundStyle(.primary)
                 Text(device.macAddress)
-                  .font(.caption)
+                  .font(.caption.monospaced())
                   .foregroundStyle(.secondary)
-                  .monospaced()
               }
+              Spacer()
+              Image(systemName: "sunrise.fill")
+                .foregroundStyle(.tint)
+            }
+          }
+        }
+        if let mac = session.device.macAddress, !mac.isEmpty {
+          Button("Wake \(session.device.name)", systemImage: "sunrise") {
+            wake(WakeOnLanDevice(name: session.device.name, macAddress: mac))
+          }
+        }
+      } header: {
+        Text("Wake on LAN")
+      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
+
+      Section("JetKVM device") {
+        Button("Reboot JetKVM", systemImage: "arrow.triangle.2.circlepath", role: .destructive) {
+          Task {
+            do {
+              try await session.manager.rpc.reboot()
+              status = .success("Reboot requested. The session will drop.")
+            } catch {
+              status = .failure(error.localizedDescription)
             }
           }
         }
       }
-
-      Section("Device") {
-        Button(role: .destructive) {
-          Task { try? await session.manager.rpc.reboot() }
-        } label: {
-          Label("Reboot KVM Device", systemImage: "restart")
-        }
-      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
     }
-    .navigationTitle("Power Control")
-    .navigationBarTitleDisplayMode(.inline)
-    .task { await loadState() }
-    .refreshable { await loadState() }
-    .alert("Confirm Action", isPresented: .constant(showConfirm != nil)) {
-      Button("Cancel", role: .cancel) { showConfirm = nil }
+    .statusMessage($status)
+    .task { await load() }
+    .refreshable { await load() }
+    .alert("Confirm", isPresented: confirmBinding) {
+      Button("Cancel", role: .cancel) { confirmAction = nil }
       Button("Confirm", role: .destructive) {
-        if let action = showConfirm {
-          executeATX(action)
-        }
-        showConfirm = nil
+        if let action = confirmAction { execute(action) }
+        confirmAction = nil
       }
     } message: {
-      if let action = showConfirm {
-        Text(confirmMessage(for: action))
+      Text(confirmAction.map(message(for:)) ?? "")
+    }
+  }
+
+  private var confirmBinding: Binding<Bool> {
+    Binding(get: { confirmAction != nil }, set: { if !$0 { confirmAction = nil } })
+  }
+
+  private var dcBinding: Binding<Bool> {
+    Binding(
+      get: { dcState?.isOn ?? false },
+      set: { isOn in
+        Task {
+          do {
+            try await session.manager.rpc.setDCPowerState(isOn)
+            await load()
+          } catch {
+            status = .failure(error.localizedDescription)
+          }
+        }
+      }
+    )
+  }
+
+  private func message(for action: ATXAction) -> String {
+    switch action {
+    case .powerShort: return "Send a short power-button press to the connected computer?"
+    case .powerLong: return "Hold the power button to force the computer off?"
+    case .reset: return "Send a hardware reset to the connected computer?"
+    }
+  }
+
+  private func load() async {
+    isLoading = true
+    defer { isLoading = false }
+    atxState = try? await session.manager.rpc.getATXState()
+    dcState = try? await session.manager.rpc.getDCPowerState()
+    wolDevices = (try? await session.manager.rpc.getWakeOnLanDevices()) ?? []
+  }
+
+  private func execute(_ action: ATXAction) {
+    Task {
+      do {
+        try await session.manager.rpc.setATXPowerAction(action)
+        status = .success("Sent")
+        await load()
+      } catch {
+        status = .failure(error.localizedDescription)
       }
     }
   }
 
-  private func confirmMessage(for action: ATXAction) -> String {
-    switch action {
-    case .powerShort: return "Send a short power button press to the connected computer?"
-    case .powerLong: return "Hold the power button to force shutdown the connected computer?"
-    case .reset: return "Send a reset signal to the connected computer?"
+  private func wake(_ device: WakeOnLanDevice) {
+    Task {
+      do {
+        try await session.manager.rpc.wakeOnLan(macAddress: device.macAddress)
+        status = .success("Magic packet sent to \(device.name).")
+      } catch {
+        status = .failure(error.localizedDescription)
+      }
     }
-  }
-
-  private func loadState() async {
-    isLoading = true
-    atxState = try? await session.manager.rpc.getATXState()
-    dcPowerEnabled = (try? await session.manager.rpc.getDCPowerState()) ?? false
-    wolDevices = (try? await session.manager.rpc.getWakeOnLanDevices()) ?? []
-    isLoading = false
-  }
-
-  private func executeATX(_ action: ATXAction) {
-    Task { try? await session.manager.rpc.setATXPowerAction(action) }
-  }
-
-  private func sendWOL(_ device: WakeOnLanDevice) {
-    // WOL is triggered via ATX/network—shown as user feedback
   }
 }

@@ -1,50 +1,61 @@
-import Foundation
 import ActivityKit
+import Foundation
 
+/// One live connection to a device, plus the view settings that belong to it.
 @Observable
-class KVMSession {
-  var device: KVMDevice
-  var manager: WebRTCManager
+final class KVMSession {
+  let device: KVMDevice
+  let manager = WebRTCManager()
+  let preferences: ViewerPreferences
   var terminalOutput: String = ""
 
   init(device: KVMDevice) {
     self.device = device
-    self.manager = WebRTCManager()
+    self.preferences = ViewerPreferences(deviceID: device.id)
   }
 
-  var isConnected: Bool {
-    if case .connected = manager.connectionState { return true }
-    return false
+  var isConnected: Bool { manager.connectionState == .connected }
+
+  var canSendInput: Bool { isConnected && manager.isHIDReady }
+
+  /// Time since the media connection came up, used to decide when a missing
+  /// picture stops being "still starting" and becomes a fault worth naming.
+  var secondsSinceConnected: TimeInterval {
+    guard let connectedAt = manager.connectedAt else { return 0 }
+    return Date().timeIntervalSince(connectedAt)
   }
 
   func connect() {
     manager.connect(to: device) { [weak self] text in
       DispatchQueue.main.async {
-        self?.terminalOutput += text
+        guard let self else { return }
+        self.terminalOutput += text
+        // Keep the buffer from growing without bound during a long session.
+        if self.terminalOutput.count > 40_000 {
+          self.terminalOutput = String(self.terminalOutput.suffix(30_000))
+        }
       }
     }
-    if #available(iOS 16.2, *) {
-      startLiveActivity()
-    }
+    startLiveActivity()
+  }
+
+  func reconnect() {
+    manager.retry()
   }
 
   func disconnect() {
     manager.disconnect()
-    if #available(iOS 16.2, *) {
-      endLiveActivity()
-    }
+    endLiveActivity()
   }
 
   // MARK: - Live Activity
 
   private var liveActivity: Activity<KVMConnectionAttributes>?
 
-  @available(iOS 16.2, *)
   private func startLiveActivity() {
-    let attributes = KVMConnectionAttributes(
-      deviceName: device.name,
-      deviceId: device.id
-    )
+    guard liveActivity == nil,
+          ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    let attributes = KVMConnectionAttributes(deviceName: device.name, deviceId: device.id)
     let state = KVMConnectionAttributes.ContentState(
       isConnected: false,
       latencyMs: 0,
@@ -57,21 +68,20 @@ class KVMSession {
     )
   }
 
-  @available(iOS 16.2, *)
   func updateLiveActivity() {
+    guard let liveActivity else { return }
     let state = KVMConnectionAttributes.ContentState(
       isConnected: isConnected,
       latencyMs: manager.latencyMs,
       connectionTypeName: device.connectionType.displayName,
-      statusMessage: isConnected ? "Connected" : "Disconnected"
+      statusMessage: statusMessage
     )
-    Task {
-      await liveActivity?.update(.init(state: state, staleDate: nil))
-    }
+    Task { await liveActivity.update(.init(state: state, staleDate: nil)) }
   }
 
-  @available(iOS 16.2, *)
   private func endLiveActivity() {
+    guard let activity = liveActivity else { return }
+    liveActivity = nil
     let state = KVMConnectionAttributes.ContentState(
       isConnected: false,
       latencyMs: 0,
@@ -79,7 +89,18 @@ class KVMSession {
       statusMessage: "Session ended"
     )
     Task {
-      await liveActivity?.end(.init(state: state, staleDate: nil), dismissalPolicy: .after(.now + 5))
+      await activity.end(.init(state: state, staleDate: nil), dismissalPolicy: .after(.now + 5))
+    }
+  }
+
+  var statusMessage: String {
+    switch manager.connectionState {
+    case .idle: return "Idle"
+    case .authenticating: return "Authenticating"
+    case .connecting: return "Connecting"
+    case .connected: return "Connected"
+    case .disconnected: return "Disconnected"
+    case .failed: return "Connection failed"
     }
   }
 }

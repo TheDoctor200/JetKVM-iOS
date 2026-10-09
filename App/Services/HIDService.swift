@@ -1,7 +1,11 @@
 import Foundation
 
-// Binary HID protocol for JetKVM
-// Protocol version 1
+/// Binary HID RPC protocol spoken over the `hidrpc` data channels.
+///
+/// Message layout matches the firmware's `internal/hidrpc` package: one type byte
+/// followed by the payload. Note that the firmware has no handler for a wheel
+/// message on this channel — scrolling goes through the `wheelReport` JSON-RPC
+/// method on the `rpc` channel instead.
 struct HIDService {
   static let protocolVersion: UInt8 = 0x01
 
@@ -9,12 +13,17 @@ struct HIDService {
     case handshake = 0x01
     case keyboardReport = 0x02
     case pointerReport = 0x03
-    case wheelReport = 0x04
     case keypressReport = 0x05
     case mouseReport = 0x06
+    case keyboardMacroReport = 0x07
+    case cancelKeyboardMacro = 0x08
+    case keypressKeepAlive = 0x09
+    case keyboardLedState = 0x32
+    case keysDownState = 0x33
+    case keyboardMacroState = 0x34
   }
 
-  struct ModifierKey: OptionSet {
+  struct ModifierKey: OptionSet, Sendable {
     var rawValue: UInt8
     static let leftCtrl   = ModifierKey(rawValue: 1 << 0)
     static let leftShift  = ModifierKey(rawValue: 1 << 1)
@@ -26,7 +35,7 @@ struct HIDService {
     static let rightMeta  = ModifierKey(rawValue: 1 << 7)
   }
 
-  struct MouseButton: OptionSet {
+  struct MouseButton: OptionSet, Sendable {
     var rawValue: UInt8
     static let left   = MouseButton(rawValue: 1 << 0)
     static let right  = MouseButton(rawValue: 1 << 1)
@@ -37,21 +46,22 @@ struct HIDService {
     Data([MessageType.handshake.rawValue, protocolVersion])
   }
 
-  // Absolute pointer: x, y in 0...32767
+  /// Absolute pointer position. X and Y are big-endian int32 in the 0...32767 range
+  /// that the emulated absolute-mouse HID descriptor declares.
   static func pointerReport(x: Int32, y: Int32, buttons: MouseButton) -> Data {
     var data = Data(count: 10)
     data[0] = MessageType.pointerReport.rawValue
-    withUnsafeBytes(of: x.littleEndian) { bytes in
+    withUnsafeBytes(of: x.bigEndian) { bytes in
       data[1] = bytes[0]; data[2] = bytes[1]; data[3] = bytes[2]; data[4] = bytes[3]
     }
-    withUnsafeBytes(of: y.littleEndian) { bytes in
+    withUnsafeBytes(of: y.bigEndian) { bytes in
       data[5] = bytes[0]; data[6] = bytes[1]; data[7] = bytes[2]; data[8] = bytes[3]
     }
     data[9] = buttons.rawValue
     return data
   }
 
-  // Relative mouse: dx, dy in -128...127
+  /// Relative mouse movement, each axis clamped to a signed byte.
   static func mouseReport(dx: Int8, dy: Int8, buttons: MouseButton) -> Data {
     Data([
       MessageType.mouseReport.rawValue,
@@ -61,29 +71,30 @@ struct HIDService {
     ])
   }
 
-  static func wheelReport(y: Int8, x: Int8 = 0) -> Data {
-    Data([
-      MessageType.wheelReport.rawValue,
-      UInt8(bitPattern: y),
-      UInt8(bitPattern: x)
-    ])
-  }
-
+  /// Full keyboard state: one modifier byte plus up to six concurrently held keys.
   static func keyboardReport(modifier: ModifierKey, keys: [UInt8]) -> Data {
     var data = Data(capacity: 2 + keys.count)
     data.append(MessageType.keyboardReport.rawValue)
     data.append(modifier.rawValue)
-    data.append(contentsOf: keys)
+    data.append(contentsOf: keys.prefix(6))
     return data
   }
 
-  // Release all keys
   static func keyboardRelease() -> Data {
     keyboardReport(modifier: [], keys: [])
   }
+
+  static func keypressReport(key: HIDKeyCode, pressed: Bool) -> Data {
+    Data([MessageType.keypressReport.rawValue, key.rawValue, pressed ? 1 : 0])
+  }
+
+  /// Tells the firmware a held key is still held so it does not auto-release it.
+  static func keypressKeepAlive() -> Data {
+    Data([MessageType.keypressKeepAlive.rawValue])
+  }
 }
 
-// USB HID key codes
+/// USB HID usage IDs for a US keyboard.
 enum HIDKeyCode: UInt8 {
   case a = 0x04, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z
   case num1 = 0x1E, num2, num3, num4, num5, num6, num7, num8, num9
@@ -95,6 +106,16 @@ enum HIDKeyCode: UInt8 {
   case space = 0x2C
   case minus = 0x2D
   case equal = 0x2E
+  case leftBracket = 0x2F
+  case rightBracket = 0x30
+  case backslash = 0x31
+  case semicolon = 0x33
+  case quote = 0x34
+  case grave = 0x35
+  case comma = 0x36
+  case period = 0x37
+  case slash = 0x38
+  case capsLock = 0x39
   case f1 = 0x3A, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12
   case printScreen = 0x46
   case scrollLock = 0x47
@@ -111,48 +132,122 @@ enum HIDKeyCode: UInt8 {
   case upArrow = 0x52
   case numLock = 0x53
 
+  /// Maps a typed character to the key and modifier that produce it on a US layout.
+  /// Characters outside that layout return a nil key and are skipped by callers.
   static func from(character: Character) -> (key: HIDKeyCode?, modifier: HIDService.ModifierKey) {
-    switch character.lowercased() {
-    case "a": return (.a, character.isUppercase ? .leftShift : [])
-    case "b": return (.b, character.isUppercase ? .leftShift : [])
-    case "c": return (.c, character.isUppercase ? .leftShift : [])
-    case "d": return (.d, character.isUppercase ? .leftShift : [])
-    case "e": return (.e, character.isUppercase ? .leftShift : [])
-    case "f": return (.f, character.isUppercase ? .leftShift : [])
-    case "g": return (.g, character.isUppercase ? .leftShift : [])
-    case "h": return (.h, character.isUppercase ? .leftShift : [])
-    case "i": return (.i, character.isUppercase ? .leftShift : [])
-    case "j": return (.j, character.isUppercase ? .leftShift : [])
-    case "k": return (.k, character.isUppercase ? .leftShift : [])
-    case "l": return (.l, character.isUppercase ? .leftShift : [])
-    case "m": return (.m, character.isUppercase ? .leftShift : [])
-    case "n": return (.n, character.isUppercase ? .leftShift : [])
-    case "o": return (.o, character.isUppercase ? .leftShift : [])
-    case "p": return (.p, character.isUppercase ? .leftShift : [])
-    case "q": return (.q, character.isUppercase ? .leftShift : [])
-    case "r": return (.r, character.isUppercase ? .leftShift : [])
-    case "s": return (.s, character.isUppercase ? .leftShift : [])
-    case "t": return (.t, character.isUppercase ? .leftShift : [])
-    case "u": return (.u, character.isUppercase ? .leftShift : [])
-    case "v": return (.v, character.isUppercase ? .leftShift : [])
-    case "w": return (.w, character.isUppercase ? .leftShift : [])
-    case "x": return (.x, character.isUppercase ? .leftShift : [])
-    case "y": return (.y, character.isUppercase ? .leftShift : [])
-    case "z": return (.z, character.isUppercase ? .leftShift : [])
-    case "1", "!": return (.num1, character == "!" ? .leftShift : [])
-    case "2", "@": return (.num2, character == "@" ? .leftShift : [])
-    case "3", "#": return (.num3, character == "#" ? .leftShift : [])
-    case "4", "$": return (.num4, character == "$" ? .leftShift : [])
-    case "5", "%": return (.num5, character == "%" ? .leftShift : [])
-    case "6", "^": return (.num6, character == "^" ? .leftShift : [])
-    case "7", "&": return (.num7, character == "&" ? .leftShift : [])
-    case "8", "*": return (.num8, character == "*" ? .leftShift : [])
-    case "9", "(": return (.num9, character == "(" ? .leftShift : [])
-    case "0", ")": return (.num0, character == ")" ? .leftShift : [])
-    case " ": return (.space, [])
-    case "\n": return (.enter, [])
-    case "\t": return (.tab, [])
-    default: return (nil, [])
+    if let unshifted = unshiftedKeys[character] {
+      return (unshifted, [])
     }
+    if let shifted = shiftedKeys[character] {
+      return (shifted, .leftShift)
+    }
+    if character.isUppercase, let lower = character.lowercased().first,
+       let key = unshiftedKeys[lower] {
+      return (key, .leftShift)
+    }
+    return (nil, [])
   }
+
+  private static let unshiftedKeys: [Character: HIDKeyCode] = [
+    "a": .a, "b": .b, "c": .c, "d": .d, "e": .e, "f": .f, "g": .g, "h": .h, "i": .i,
+    "j": .j, "k": .k, "l": .l, "m": .m, "n": .n, "o": .o, "p": .p, "q": .q, "r": .r,
+    "s": .s, "t": .t, "u": .u, "v": .v, "w": .w, "x": .x, "y": .y, "z": .z,
+    "1": .num1, "2": .num2, "3": .num3, "4": .num4, "5": .num5,
+    "6": .num6, "7": .num7, "8": .num8, "9": .num9, "0": .num0,
+    " ": .space, "\n": .enter, "\r": .enter, "\t": .tab,
+    "-": .minus, "=": .equal, "[": .leftBracket, "]": .rightBracket,
+    "\\": .backslash, ";": .semicolon, "'": .quote, "`": .grave,
+    ",": .comma, ".": .period, "/": .slash
+  ]
+
+  private static let shiftedKeys: [Character: HIDKeyCode] = [
+    "!": .num1, "@": .num2, "#": .num3, "$": .num4, "%": .num5,
+    "^": .num6, "&": .num7, "*": .num8, "(": .num9, ")": .num0,
+    "_": .minus, "+": .equal, "{": .leftBracket, "}": .rightBracket,
+    "|": .backslash, ":": .semicolon, "\"": .quote, "~": .grave,
+    "<": .comma, ">": .period, "?": .slash
+  ]
+}
+import GameController
+import Foundation
+
+@MainActor
+class GameControllerService: ObservableObject {
+    static let shared = GameControllerService()
+    
+    @Published var isVirtualControllerConnected = false
+    private var virtualController: GCVirtualController?
+    private weak var manager: WebRTCManager?
+    
+    func connectVirtualController(manager: WebRTCManager) {
+        self.manager = manager
+        guard virtualController == nil else { return }
+        
+        let config = GCVirtualController.Configuration()
+        config.elements = [
+            GCInputButtonA, GCInputButtonB,
+            GCInputButtonX, GCInputButtonY,
+            GCInputDirectionPad
+        ]
+        
+        let controller = GCVirtualController(configuration: config)
+        self.virtualController = controller
+        
+        controller.connect()
+        isVirtualControllerConnected = true
+        
+        // Listen for controller connections to map inputs
+        NotificationCenter.default.addObserver(self, selector: #selector(controllerDidConnect(_:)), name: .GCControllerDidConnect, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(controllerDidDisconnect(_:)), name: .GCControllerDidDisconnect, object: nil)
+    }
+    
+    func disconnectVirtualController() {
+        virtualController?.disconnect()
+        virtualController = nil
+        isVirtualControllerConnected = false
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    @objc private func controllerDidConnect(_ notification: Notification) {
+        guard let controller = notification.object as? GCController else { return }
+        guard let gamepad = controller.extendedGamepad else { return }
+        
+        gamepad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.space, pressed: pressed)
+        }
+        gamepad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.escape, pressed: pressed)
+        }
+        gamepad.buttonX.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.enter, pressed: pressed)
+        }
+        gamepad.buttonY.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.backspace, pressed: pressed)
+        }
+        
+        gamepad.dpad.up.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.upArrow, pressed: pressed)
+        }
+        gamepad.dpad.down.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.downArrow, pressed: pressed)
+        }
+        gamepad.dpad.left.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.leftArrow, pressed: pressed)
+        }
+        gamepad.dpad.right.valueChangedHandler = { [weak self] _, _, pressed in
+            self?.sendKey(.rightArrow, pressed: pressed)
+        }
+    }
+    
+    @objc private func controllerDidDisconnect(_ notification: Notification) {
+        // Handle disconnect if needed
+    }
+    
+    private func sendKey(_ key: HIDKeyCode, pressed: Bool) {
+        guard let manager = manager else { return }
+        // We can send press/release directly instead of full keyboardReport if firmware supports it,
+        // Wait, KeyboardSender sends keyboardReport.
+        // Actually, HIDService has keypressReport(key:pressed:)! Let's check.
+        manager.sendHIDData(HIDService.keypressReport(key: key, pressed: pressed))
+    }
 }
