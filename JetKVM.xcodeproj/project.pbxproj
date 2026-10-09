@@ -7,6 +7,30 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		81385870E815D7AC92742346 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6F59B62881209789800644 /* AppInfo.swift */; };
+		67EBA2E3DC6F3104507CFA4D /* CloudProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AFF0F356E74154CFD452094 /* CloudProvider.swift */; };
+		0A8AA41D7F01D0D478F24AD7 /* ConnectionDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D612F35809A162318F23DEE /* ConnectionDiagnostics.swift */; };
+		B0F2BD70AC320C6C0C1B8493 /* DeviceIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D9A70EE7E9C2FD4F4C9EA0 /* DeviceIcon.swift */; };
+		E7C346D27C0FF5A0F30D51BB /* DeviceTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E9E1BB75721624B044C470F /* DeviceTypes.swift */; };
+		22118D08681769FA5DB85915 /* LabelScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C08A9F1BC384C114C3A79C /* LabelScanner.swift */; };
+		F03B865DBAC334EE6707E5A6 /* ScreenLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7B7DE64856A18C8054061D /* ScreenLayout.swift */; };
+		F1DF46AD1E45347E92F74E44 /* SessionLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F12F05895B2CC6F3BC3D08C /* SessionLog.swift */; };
+		69F7B46771DC184FB49FC40F /* SignalingMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97DB0886800293E563125721 /* SignalingMessage.swift */; };
+		FAC32B63C2A07D8403189ECC /* ViewerPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCA4314886A12A24A66CB8F4 /* ViewerPreferences.swift */; };
+		0C9FBC7215D80421485AA6C5 /* AdvancedFeatureViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A22226C48B82C55FC4B2E1B /* AdvancedFeatureViews.swift */; };
+		5BE2BD34B592B17302267FF1 /* AnimatedIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7628E07DC9AC27BF2A1D6420 /* AnimatedIcons.swift */; };
+		B7711E66DFF208F36174594A /* DeviceCustomiseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3D33AE06BA92FE70F4F4F8 /* DeviceCustomiseView.swift */; };
+		9A1126B77EDE169EF9874DD1 /* DeviceIconTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0036AC449E45A864910298C3 /* DeviceIconTile.swift */; };
+		E73F8391350E770E58919C5C /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26E010B5315191442FAC2218 /* DiagnosticsView.swift */; };
+		0C9949985A71BBC4F4D19030 /* SampleBufferVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 523C8D576920FEDAF696B80A /* SampleBufferVideoView.swift */; };
+		E3FC64DF75B48233F7E117B5 /* ThemeBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B9B60B867C4EBF7BCEF2D7D /* ThemeBackdrop.swift */; };
+		143DA7CAEE686CEBF58730AF /* ThemedAppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E4EED781D4D1BC28DBD5A1 /* ThemedAppIcon.swift */; };
+		EB506D9C892A12C7B6DEDD3B /* CloudAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2436B7FB44A4578EE09820DA /* CloudAPI.swift */; };
+		6B5C9AA1ACFE69EC723A30EB /* DeviceAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3447E321FE0268108A39B042 /* DeviceAPI.swift */; };
+		AE534839CD6B4B5FBA92BF59 /* DeviceDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68D46D4FF2290537DE442AB3 /* DeviceDiscovery.swift */; };
+		F33AF2D97D035F0D1537B10D /* DeviceReachability.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21AADD7DBA6BDE5C0BCC84E /* DeviceReachability.swift */; };
+		93285D82E8378CEDF47170BC /* FrameCountingRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470557651369C55F76AB278A /* FrameCountingRenderer.swift */; };
+		4DB3AB8042C542DD4A7EAC28 /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC58B6DD0C83F19466EB9FD /* OCRService.swift */; };
 		17E3A00EB447578007CA4722 /* HIDService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D649B3464AD7A90AB0BE8D9B /* HIDService.swift */; };
 		1FB04DFCA687922CB6C10854 /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */; };
 		33988961F6A350544AE0FE81 /* KeyboardPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */; };
@@ -55,6 +79,30 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3E6F59B62881209789800644 /* AppInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };
+		0AFF0F356E74154CFD452094 /* CloudProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudProvider.swift; sourceTree = "<group>"; };
+		9D612F35809A162318F23DEE /* ConnectionDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionDiagnostics.swift; sourceTree = "<group>"; };
+		66D9A70EE7E9C2FD4F4C9EA0 /* DeviceIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIcon.swift; sourceTree = "<group>"; };
+		8E9E1BB75721624B044C470F /* DeviceTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTypes.swift; sourceTree = "<group>"; };
+		47C08A9F1BC384C114C3A79C /* LabelScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanner.swift; sourceTree = "<group>"; };
+		4E7B7DE64856A18C8054061D /* ScreenLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLayout.swift; sourceTree = "<group>"; };
+		4F12F05895B2CC6F3BC3D08C /* SessionLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLog.swift; sourceTree = "<group>"; };
+		97DB0886800293E563125721 /* SignalingMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalingMessage.swift; sourceTree = "<group>"; };
+		DCA4314886A12A24A66CB8F4 /* ViewerPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerPreferences.swift; sourceTree = "<group>"; };
+		9A22226C48B82C55FC4B2E1B /* AdvancedFeatureViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedFeatureViews.swift; sourceTree = "<group>"; };
+		7628E07DC9AC27BF2A1D6420 /* AnimatedIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimatedIcons.swift; sourceTree = "<group>"; };
+		0B3D33AE06BA92FE70F4F4F8 /* DeviceCustomiseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCustomiseView.swift; sourceTree = "<group>"; };
+		0036AC449E45A864910298C3 /* DeviceIconTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIconTile.swift; sourceTree = "<group>"; };
+		26E010B5315191442FAC2218 /* DiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsView.swift; sourceTree = "<group>"; };
+		523C8D576920FEDAF696B80A /* SampleBufferVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleBufferVideoView.swift; sourceTree = "<group>"; };
+		1B9B60B867C4EBF7BCEF2D7D /* ThemeBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeBackdrop.swift; sourceTree = "<group>"; };
+		F9E4EED781D4D1BC28DBD5A1 /* ThemedAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemedAppIcon.swift; sourceTree = "<group>"; };
+		2436B7FB44A4578EE09820DA /* CloudAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudAPI.swift; sourceTree = "<group>"; };
+		3447E321FE0268108A39B042 /* DeviceAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAPI.swift; sourceTree = "<group>"; };
+		68D46D4FF2290537DE442AB3 /* DeviceDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDiscovery.swift; sourceTree = "<group>"; };
+		F21AADD7DBA6BDE5C0BCC84E /* DeviceReachability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceReachability.swift; sourceTree = "<group>"; };
+		470557651369C55F76AB278A /* FrameCountingRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameCountingRenderer.swift; sourceTree = "<group>"; };
+		0BC58B6DD0C83F19466EB9FD /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
 		082B3576F8D96B2358F4B079 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
 		2D8C2D63663C86657D526CF0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -92,6 +140,12 @@
 		1E92AC5FB21FC51DBB5479C9 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				2436B7FB44A4578EE09820DA /* CloudAPI.swift */,
+				3447E321FE0268108A39B042 /* DeviceAPI.swift */,
+				68D46D4FF2290537DE442AB3 /* DeviceDiscovery.swift */,
+				F21AADD7DBA6BDE5C0BCC84E /* DeviceReachability.swift */,
+				470557651369C55F76AB278A /* FrameCountingRenderer.swift */,
+				0BC58B6DD0C83F19466EB9FD /* OCRService.swift */,
 				D649B3464AD7A90AB0BE8D9B /* HIDService.swift */,
 				324F2891BB6817A126A861B7 /* JSONRPCService.swift */,
 				D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */,
@@ -119,6 +173,16 @@
 		797CE5713A410288FED67A3D /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				3E6F59B62881209789800644 /* AppInfo.swift */,
+				0AFF0F356E74154CFD452094 /* CloudProvider.swift */,
+				9D612F35809A162318F23DEE /* ConnectionDiagnostics.swift */,
+				66D9A70EE7E9C2FD4F4C9EA0 /* DeviceIcon.swift */,
+				8E9E1BB75721624B044C470F /* DeviceTypes.swift */,
+				47C08A9F1BC384C114C3A79C /* LabelScanner.swift */,
+				4E7B7DE64856A18C8054061D /* ScreenLayout.swift */,
+				4F12F05895B2CC6F3BC3D08C /* SessionLog.swift */,
+				97DB0886800293E563125721 /* SignalingMessage.swift */,
+				DCA4314886A12A24A66CB8F4 /* ViewerPreferences.swift */,
 				082B3576F8D96B2358F4B079 /* AppTheme.swift */,
 				5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */,
 				5F9EE123266C0D2F332B400D /* KVMSession.swift */,
@@ -160,6 +224,14 @@
 		EF51A17B3EE6DECA4D3A6AD5 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				9A22226C48B82C55FC4B2E1B /* AdvancedFeatureViews.swift */,
+				7628E07DC9AC27BF2A1D6420 /* AnimatedIcons.swift */,
+				0B3D33AE06BA92FE70F4F4F8 /* DeviceCustomiseView.swift */,
+				0036AC449E45A864910298C3 /* DeviceIconTile.swift */,
+				26E010B5315191442FAC2218 /* DiagnosticsView.swift */,
+				523C8D576920FEDAF696B80A /* SampleBufferVideoView.swift */,
+				1B9B60B867C4EBF7BCEF2D7D /* ThemeBackdrop.swift */,
+				F9E4EED781D4D1BC28DBD5A1 /* ThemedAppIcon.swift */,
 				1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */,
 				602838DCC0B8C8F08404C76D /* AppSettingsView.swift */,
 				54AA943F625905F358031234 /* DeviceSettingsView.swift */,
@@ -279,6 +351,30 @@
 				17E3A00EB447578007CA4722 /* HIDService.swift in Sources */,
 				973C4AB59FDD556C1EA7A022 /* JSONRPCService.swift in Sources */,
 				B6066A50CE62588F53A90057 /* KVMDevice.swift in Sources */,
+				81385870E815D7AC92742346 /* AppInfo.swift in Sources */,
+				67EBA2E3DC6F3104507CFA4D /* CloudProvider.swift in Sources */,
+				0A8AA41D7F01D0D478F24AD7 /* ConnectionDiagnostics.swift in Sources */,
+				B0F2BD70AC320C6C0C1B8493 /* DeviceIcon.swift in Sources */,
+				E7C346D27C0FF5A0F30D51BB /* DeviceTypes.swift in Sources */,
+				22118D08681769FA5DB85915 /* LabelScanner.swift in Sources */,
+				F03B865DBAC334EE6707E5A6 /* ScreenLayout.swift in Sources */,
+				F1DF46AD1E45347E92F74E44 /* SessionLog.swift in Sources */,
+				69F7B46771DC184FB49FC40F /* SignalingMessage.swift in Sources */,
+				FAC32B63C2A07D8403189ECC /* ViewerPreferences.swift in Sources */,
+				0C9FBC7215D80421485AA6C5 /* AdvancedFeatureViews.swift in Sources */,
+				5BE2BD34B592B17302267FF1 /* AnimatedIcons.swift in Sources */,
+				B7711E66DFF208F36174594A /* DeviceCustomiseView.swift in Sources */,
+				9A1126B77EDE169EF9874DD1 /* DeviceIconTile.swift in Sources */,
+				E73F8391350E770E58919C5C /* DiagnosticsView.swift in Sources */,
+				0C9949985A71BBC4F4D19030 /* SampleBufferVideoView.swift in Sources */,
+				E3FC64DF75B48233F7E117B5 /* ThemeBackdrop.swift in Sources */,
+				143DA7CAEE686CEBF58730AF /* ThemedAppIcon.swift in Sources */,
+				EB506D9C892A12C7B6DEDD3B /* CloudAPI.swift in Sources */,
+				6B5C9AA1ACFE69EC723A30EB /* DeviceAPI.swift in Sources */,
+				AE534839CD6B4B5FBA92BF59 /* DeviceDiscovery.swift in Sources */,
+				F33AF2D97D035F0D1537B10D /* DeviceReachability.swift in Sources */,
+				93285D82E8378CEDF47170BC /* FrameCountingRenderer.swift in Sources */,
+				4DB3AB8042C542DD4A7EAC28 /* OCRService.swift in Sources */,
 				DDD6A6117C7ADABA23309170 /* KVMSession.swift in Sources */,
 				6968D7EF77E6D895902AA59C /* KVMSessionView.swift in Sources */,
 				9EC67767D64B47D0D72EF1AC /* KVMVideoView.swift in Sources */,
