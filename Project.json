@@ -45,7 +45,7 @@
           "NSAppTransportSecurity": {
             "NSAllowsArbitraryLoads": true
           },
-          "NSLocalNetworkUsageDescription": "JetKVM looks for your KVM device on this network so you can connect to it."
+          "NSLocalNetworkUsageDescription": "JetKVM looks for your KVM device on this network so you can connect to it.", "GCSupportedGameControllers": [{"ProfileName": "ExtendedGamepad"}], "GCSupportsControllerUserInteraction": true
         }
       },
       "platform": "iOS",

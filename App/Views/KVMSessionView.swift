@@ -36,6 +36,7 @@ struct KVMSessionView: View {
   @State private var showHint = false
   @State private var showCloudSignIn = false
   @State private var hideControlsTask: Task<Void, Never>?
+  @ObservedObject private var gameController = GameControllerService.shared
 
   var body: some View {
     ZStack {
@@ -312,8 +313,25 @@ struct KVMSessionView: View {
         withAnimation(.snappy) { controlsVisible = false }
       }
 
+
+      railButton(
+        systemImage: gameController.isVirtualControllerConnected ? "gamecontroller.fill" : "gamecontroller",
+        label: gameController.isVirtualControllerConnected ? "Hide Game Controller" : "Show Game Controller",
+        caption: "Gamepad",
+        isActive: gameController.isVirtualControllerConnected
+      ) {
+        withAnimation(.snappy) {
+          if gameController.isVirtualControllerConnected {
+            gameController.disconnectVirtualController()
+          } else {
+            gameController.connectVirtualController(manager: session.manager)
+          }
+        }
+      }
+
       railButton(
         systemImage: "keyboard",
+
 
         label: "Keyboard",
         caption: "Keys",

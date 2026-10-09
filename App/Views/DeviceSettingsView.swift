@@ -2,258 +2,311 @@ import SwiftUI
 
 struct DeviceSettingsView: View {
   let session: KVMSession
-  @State private var qualityFactor: Double = 1.0
-  @State private var videoCodec = "auto"
-  @State private var displayRotation = 0
-  @State private var audioEnabled = false
+  @Environment(\.theme) private var theme
+  @Environment(\.colorScheme) private var colorScheme
+
+  @State private var qualityFactor: Double = 1
+  @State private var videoInput = VideoInputState()
+  @State private var displayRotation = "270"
+  @State private var backlight = BacklightSettings(maxBrightness: 64, dimAfter: 120, offAfter: 1800)
   @State private var usbEmulationEnabled = true
-  @State private var devModeEnabled = false
-  @State private var sshKey = ""
-  @State private var autoUpdateEnabled = true
-  @State private var tlsEnabled = false
-  @State private var tlsCertExpiry: String?
-  @State private var backlightSettings = BacklightSettings(maxBrightness: 100, dimAfter: 120, offAfter: 600)
+  @State private var jigglerEnabled = false
   @State private var massStorageMode = "cdrom"
-  @State private var isLoading = true
-  @State private var editingSSHKey = false
-  @State private var sshKeyInput = ""
-  @State private var edid = ""
+  @State private var devModeEnabled = false
+  @State private var autoUpdateEnabled = true
   @State private var updatePending = false
+  @State private var version: DeviceVersion?
+  @State private var edid = ""
+  @State private var sshKey = ""
+  @State private var editingSSHKey = false
+  @State private var editingEDID = false
+  @State private var isLoading = true
+  @State private var status: StatusMessage?
+
+  private let rotations = ["0", "90", "180", "270"]
 
   var body: some View {
-    List {
-      Section("Video") {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Stream Quality")
-            .font(.subheadline)
-          Slider(value: $qualityFactor, in: 0.1...1.0, step: 0.1) {
-            Text("Quality")
+    Form {
+      Section {
+        LabeledContent("HDMI input", value: videoInput.errorMessage ?? videoInput.resolutionLabel)
+
+        VStack(alignment: .leading, spacing: 6) {
+          Slider(value: $qualityFactor, in: 0.1...1) {
+            Text("Stream quality")
           } minimumValueLabel: {
-            Image(systemName: "photo")
+            Image(systemName: "dial.low")
+              .accessibilityLabel("Lower quality")
           } maximumValueLabel: {
-            Image(systemName: "photo.fill")
+            Image(systemName: "dial.high")
+              .accessibilityLabel("Higher quality")
           }
-          .onChange(of: qualityFactor) { _, v in
-            Task { try? await session.manager.rpc.setStreamQualityFactor(v) }
+          .onChange(of: qualityFactor) { _, value in
+            Task { try? await session.manager.rpc.setStreamQualityFactor(value) }
           }
-          Text("\(Int(qualityFactor * 100))%")
+          Text("\(Int(qualityFactor * 100))% — lower this if the picture stutters over a slow link.")
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-
-        Picker("Codec", selection: $videoCodec) {
-          Text("Auto").tag("auto")
-          Text("H.264").tag("h264")
-          Text("H.265").tag("h265")
-        }
-        .onChange(of: videoCodec) { _, v in
-          Task { try? await session.manager.rpc.setVideoCodecPreference(v) }
-        }
-
-        Picker("Rotation", selection: $displayRotation) {
-          Text("0°").tag(0)
-          Text("90°").tag(90)
-          Text("180°").tag(180)
-          Text("270°").tag(270)
-        }
-        .onChange(of: displayRotation) { _, v in
-          Task { try? await session.manager.rpc.setDisplayRotation(v) }
-        }
+      } header: {
+        Text("Video")
+      } footer: {
+        Text("To rotate what you see in this app, use the rotate button on the session screen. It does not change anything on the computer.")
       }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
 
-      Section("Backlight") {
-        HStack {
-          Text("Max Brightness")
-          Spacer()
-          Text("\(backlightSettings.maxBrightness)%")
-            .foregroundStyle(.secondary)
-        }
-        Stepper("", value: $backlightSettings.maxBrightness, in: 0...100, step: 10)
-          .onChange(of: backlightSettings.maxBrightness) { _, _ in saveBacklight() }
-
-        HStack {
-          Text("Dim After")
-          Spacer()
-          Text(formatSeconds(backlightSettings.dimAfter))
-            .foregroundStyle(.secondary)
-        }
-        Stepper("", value: $backlightSettings.dimAfter, in: 0...3600, step: 30)
-          .onChange(of: backlightSettings.dimAfter) { _, _ in saveBacklight() }
-
-        HStack {
-          Text("Off After")
-          Spacer()
-          Text(formatSeconds(backlightSettings.offAfter))
-            .foregroundStyle(.secondary)
-        }
-        Stepper("", value: $backlightSettings.offAfter, in: 0...3600, step: 60)
-          .onChange(of: backlightSettings.offAfter) { _, _ in saveBacklight() }
-      }
-
-      Section("USB") {
+      Section {
         Toggle(isOn: $usbEmulationEnabled) {
-          Label("USB Emulation", systemImage: "cable.connector")
+          Label("USB emulation", systemImage: "cable.connector")
         }
-        .onChange(of: usbEmulationEnabled) { _, v in
-          Task { try? await session.manager.rpc.setUSBEmulationState(v) }
+        .onChange(of: usbEmulationEnabled) { _, value in
+          perform("USB emulation updated") {
+            try await session.manager.rpc.setUSBEmulationState(value)
+          }
         }
 
-        Picker("Mass Storage Mode", selection: $massStorageMode) {
+        Toggle(isOn: $jigglerEnabled) {
+          Label("Mouse jiggler", systemImage: "cursorarrow.motionlines")
+        }
+        .onChange(of: jigglerEnabled) { _, value in
+          perform("Jiggler updated") {
+            try await session.manager.rpc.setJigglerState(value)
+          }
+        }
+
+        Picker("Mass storage mode", selection: $massStorageMode) {
           Text("CD-ROM").tag("cdrom")
-          Text("File").tag("file")
+          Text("Disk").tag("file")
         }
-        .onChange(of: massStorageMode) { _, v in
-          Task { try? await session.manager.rpc.setMassStorageMode(v) }
+        .onChange(of: massStorageMode) { _, value in
+          perform("Mass storage mode updated") {
+            try await session.manager.rpc.setMassStorageMode(value)
+          }
+        }
+      } header: {
+        Text("USB")
+      } footer: {
+        Text("Turning off USB emulation disconnects the emulated keyboard, mouse, and drive from the computer.")
+      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
+
+      Section {
+        Picker("Front display rotation", selection: $displayRotation) {
+          ForEach(rotations, id: \.self) { Text("\($0)°").tag($0) }
+        }
+        .onChange(of: displayRotation) { _, value in
+          perform("Display rotation updated") {
+            try await session.manager.rpc.setDisplayRotation(value)
+          }
+        }
+
+        Stepper(value: $backlight.maxBrightness, in: 0...255, step: 8) {
+          LabeledContent("Brightness", value: "\(backlight.maxBrightness)")
+        }
+        Stepper(value: $backlight.dimAfter, in: 0...3600, step: 30) {
+          LabeledContent("Dim after", value: duration(backlight.dimAfter))
+        }
+        Stepper(value: $backlight.offAfter, in: 0...3600, step: 60) {
+          LabeledContent("Turn off after", value: duration(backlight.offAfter))
+        }
+        Button("Apply display settings", systemImage: "checkmark.circle") {
+          perform("Display settings applied") {
+            try await session.manager.rpc.setBacklightSettings(backlight)
+          }
+        }
+      } header: {
+        Text("JetKVM's own screen")
+      } footer: {
+        Text("These settings control the small display on the JetKVM itself.")
+      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
+
+      Section("Maintenance") {
+        if let version {
+          LabeledContent("App version", value: version.appVersion)
+          LabeledContent("System version", value: version.systemVersion)
+        }
+        Toggle(isOn: $autoUpdateEnabled) {
+          Label("Automatic updates", systemImage: "arrow.down.circle")
+        }
+        .onChange(of: autoUpdateEnabled) { _, value in
+          perform("Auto update updated") {
+            try await session.manager.rpc.setAutoUpdateState(value)
+          }
+        }
+        if updatePending {
+          Button("Install pending update", systemImage: "arrow.down.app") {
+            perform("Update started") { try await session.manager.rpc.tryUpdate() }
+          }
+          .foregroundStyle(.orange)
         }
       }
-
-      Section("Audio") {
-        Toggle(isOn: $audioEnabled) {
-          Label("Audio", systemImage: "speaker.wave.2")
-        }
-        .onChange(of: audioEnabled) { _, v in
-          Task { try? await session.manager.rpc.setAudioConfig(enabled: v) }
-        }
-      }
-
-      Section("Network") {
-        Toggle(isOn: $tlsEnabled) {
-          Label("TLS / HTTPS", systemImage: "lock.shield")
-        }
-        .onChange(of: tlsEnabled) { _, v in
-          Task { try? await session.manager.rpc.setTLSState(enabled: v) }
-        }
-
-        if let expiry = tlsCertExpiry {
-          LabeledContent("Certificate Expires", value: expiry)
-            .font(.caption)
-        }
-      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
 
       Section("Developer") {
         Toggle(isOn: $devModeEnabled) {
-          Label("Dev Mode", systemImage: "terminal")
+          Label("Developer mode", systemImage: "hammer")
         }
-        .onChange(of: devModeEnabled) { _, v in
-          Task { try? await session.manager.rpc.setDevModeState(v) }
+        .onChange(of: devModeEnabled) { _, value in
+          perform("Developer mode updated") {
+            try await session.manager.rpc.setDevModeState(value)
+          }
         }
-
-        Button("Set SSH Public Key") {
-          sshKeyInput = sshKey
-          editingSSHKey = true
+        Button("SSH public key", systemImage: "key") { editingSSHKey = true }
+        Button {
+          editingEDID = true
+        } label: {
+          LabeledContent("EDID") {
+            Text(edid.isEmpty ? "Default" : (edid.prefix(24) + "…"))
+              .font(.caption.monospaced())
+              .foregroundStyle(.secondary)
+          }
         }
-        .foregroundStyle(.primary)
+        .buttonStyle(.plain)
       }
-
-      Section("Updates") {
-        Toggle(isOn: $autoUpdateEnabled) {
-          Label("Auto Update", systemImage: "arrow.down.circle")
-        }
-        .onChange(of: autoUpdateEnabled) { _, v in
-          Task { try? await session.manager.rpc.setAutoUpdateState(v) }
-        }
-
-        if updatePending {
-          Label("Update Available", systemImage: "exclamationmark.circle.fill")
-            .foregroundStyle(.orange)
-        }
-      }
-
-      Section("EDID") {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Current EDID")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-          Text(edid.isEmpty ? "Default" : String(edid.prefix(40)) + "…")
-            .font(.caption)
-            .monospaced()
-            .foregroundStyle(.secondary)
-        }
-      }
+      .listRowBackground(theme.cardBackground(for: colorScheme))
     }
-    .navigationTitle("Device Settings")
-    .navigationBarTitleDisplayMode(.inline)
-    .task { await loadSettings() }
-    .refreshable { await loadSettings() }
+    .statusMessage($status)
+    .overlay {
+      if isLoading { ProgressView() }
+    }
+    .task { await load() }
+    .refreshable { await load() }
     .sheet(isPresented: $editingSSHKey) {
-      SSHKeyEditorView(key: $sshKeyInput) {
-        Task { try? await session.manager.rpc.setSSHKeyState(sshKeyInput) }
-        sshKey = sshKeyInput
+      SSHKeyEditorView(key: $sshKey) {
+        perform("SSH key saved") { try await session.manager.rpc.setSSHKeyState(sshKey) }
         editingSSHKey = false
       }
     }
-    .overlay {
-      if isLoading {
-        ProgressView()
+    .sheet(isPresented: $editingEDID) {
+      EDIDEditorView(edid: $edid) {
+        perform("EDID saved") { try await session.manager.rpc.setEDID(edid) }
+        editingEDID = false
       }
     }
   }
 
-  private func loadSettings() async {
-    isLoading = true
-    async let quality = session.manager.rpc.getStreamQualityFactor()
-    async let codec = session.manager.rpc.getVideoCodecPreference()
-    async let rotation = session.manager.rpc.getDisplayRotation()
-    async let audio = session.manager.rpc.getAudioConfig()
-    async let usb = session.manager.rpc.getUSBEmulationState()
-    async let dev = session.manager.rpc.getDevModeState()
-    async let ssh = session.manager.rpc.getSSHKeyState()
-    async let autoUpdate = session.manager.rpc.getAutoUpdateState()
-    async let tls = session.manager.rpc.getTLSState()
-    async let backlight = session.manager.rpc.getBacklightSettings()
-    async let storage = session.manager.rpc.getMassStorageMode()
-    async let edidData = session.manager.rpc.getEDID()
-    async let update = session.manager.rpc.isUpdatePending()
-
-    qualityFactor = (try? await quality) ?? 1.0
-    videoCodec = (try? await codec) ?? "auto"
-    displayRotation = (try? await rotation) ?? 0
-    audioEnabled = (try? await audio) ?? false
-    usbEmulationEnabled = (try? await usb) ?? true
-    devModeEnabled = (try? await dev) ?? false
-    sshKey = (try? await ssh) ?? ""
-    autoUpdateEnabled = (try? await autoUpdate) ?? true
-    let tlsResult = try? await tls
-    tlsEnabled = tlsResult?.enabled ?? false
-    tlsCertExpiry = tlsResult?.certExpiry
-    backlightSettings = (try? await backlight) ?? BacklightSettings(maxBrightness: 100, dimAfter: 120, offAfter: 600)
-    massStorageMode = (try? await storage) ?? "cdrom"
-    edid = (try? await edidData) ?? ""
-    updatePending = (try? await update) ?? false
-    isLoading = false
-  }
-
-  private func saveBacklight() {
-    let settings = backlightSettings
-    Task { try? await session.manager.rpc.setBacklightSettings(settings) }
-  }
-
-  private func formatSeconds(_ seconds: Int) -> String {
+  private func duration(_ seconds: Int) -> String {
     if seconds == 0 { return "Never" }
     if seconds < 60 { return "\(seconds)s" }
-    return "\(seconds / 60)m"
+    return "\(seconds / 60) min"
+  }
+
+  private func load() async {
+    isLoading = true
+    defer { isLoading = false }
+
+    // Requests go out together; each falls back to its current value on failure so
+    // one unsupported call cannot blank the whole screen.
+    async let quality = session.manager.rpc.getStreamQualityFactor()
+    async let video = session.manager.rpc.getVideoState()
+    async let rotation = session.manager.rpc.getDisplayRotation()
+    async let backlightSettings = session.manager.rpc.getBacklightSettings()
+    async let usb = session.manager.rpc.getUSBEmulationState()
+    async let jiggler = session.manager.rpc.getJigglerState()
+    async let storage = session.manager.rpc.getMassStorageMode()
+    async let dev = session.manager.rpc.getDevModeState()
+    async let autoUpdate = session.manager.rpc.getAutoUpdateState()
+    async let pending = session.manager.rpc.isUpdatePending()
+    async let localVersion = session.manager.rpc.getLocalVersion()
+    async let edidValue = session.manager.rpc.getEDID()
+    async let ssh = session.manager.rpc.getSSHKeyState()
+
+    qualityFactor = (try? await quality) ?? qualityFactor
+    videoInput = (try? await video) ?? session.manager.videoState
+    displayRotation = (try? await rotation) ?? displayRotation
+    backlight = (try? await backlightSettings) ?? backlight
+    usbEmulationEnabled = (try? await usb) ?? usbEmulationEnabled
+    jigglerEnabled = (try? await jiggler) ?? jigglerEnabled
+    massStorageMode = (try? await storage) ?? massStorageMode
+    devModeEnabled = (try? await dev) ?? devModeEnabled
+    autoUpdateEnabled = (try? await autoUpdate) ?? autoUpdateEnabled
+    updatePending = (try? await pending) ?? false
+    version = try? await localVersion
+    edid = (try? await edidValue) ?? ""
+    sshKey = (try? await ssh) ?? ""
+  }
+
+  private func perform(_ successMessage: String, _ operation: @escaping () async throws -> Void) {
+    Task {
+      do {
+        try await operation()
+        status = .success(successMessage)
+      } catch {
+        status = .failure(error.localizedDescription)
+      }
+    }
   }
 }
 
 struct SSHKeyEditorView: View {
   @Binding var key: String
   let onSave: () -> Void
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     NavigationStack {
       TextEditor(text: $key)
-        .monospaced()
+        .font(.system(.footnote, design: .monospaced))
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .padding()
         .navigationTitle("SSH Public Key")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") { key = "" }
+            Button("Cancel") { dismiss() }
           }
           ToolbarItem(placement: .confirmationAction) {
             Button("Save") { onSave() }
           }
         }
+    }
+  }
+}
+
+
+struct EDIDEditorView: View {
+  @Binding var edid: String
+  let onSave: () -> Void
+  @Environment(\.dismiss) private var dismiss
+
+  private let presets: [(String, String)] = [
+    ("Default (Empty)", ""),
+    ("1080p 60Hz", "00FFFFFFFFFFFF002CB0000000000000001A010380301B78EAE435A3544AA9260F5054A54B00714F8180A9C0A940D1C0010101010101023A801871382D40582C4500DD0C1100001E000000FD00324B1E5311000A202020202020000000FC004A65744B564D2031303830700A000000FF0030303030303030310A202020200049"),
+    ("720p 60Hz", "00FFFFFFFFFFFF002CB0000000000000001A010380301B78EAE435A3544AA9260F5054A54B00714F8180A9C0A940D1C0010101010101011D007251D01E206E285500DD0C1100001E000000FD00324B1E5311000A202020202020000000FC004A65744B564D20373230700A000000FF0030303030303030310A202020200078")
+  ]
+
+  var body: some View {
+    NavigationStack {
+      VStack(spacing: 0) {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack {
+            ForEach(presets, id: \.0) { preset in
+              Button(preset.0) {
+                edid = preset.1
+              }
+              .buttonStyle(.bordered)
+            }
+          }
+          .padding()
+        }
+        
+        TextEditor(text: $edid)
+          .font(.system(.footnote, design: .monospaced))
+          .autocorrectionDisabled()
+          .textInputAutocapitalization(.never)
+          .padding()
+      }
+      .navigationTitle("EDID")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save") { onSave() }
+        }
+      }
     }
   }
 }

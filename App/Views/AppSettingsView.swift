@@ -13,12 +13,24 @@ struct AppSettingsView: View {
     NavigationStack {
       Form {
         Section {
-          Picker("Appearance", selection: $themeStore.colorMode) {
+          HStack(spacing: 0) {
             ForEach(AppColorMode.allCases) { mode in
-              Text(mode.displayName).tag(mode)
+              Button {
+                withAnimation(.snappy) { themeStore.colorMode = mode }
+              } label: {
+                Text(mode.displayName)
+                  .font(.subheadline.weight(.medium))
+                  .frame(maxWidth: .infinity)
+                  .padding(.vertical, 8)
+                  .foregroundStyle(themeStore.colorMode == mode ? .white : themeStore.current.controlTint(for: effectiveScheme))
+                  .background(themeStore.colorMode == mode ? themeStore.current.accent : Color.clear)
+                  .contentShape(Rectangle())
+              }
+              .buttonStyle(.plain)
             }
           }
-          .pickerStyle(.segmented)
+          .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(themeStore.current.accent.opacity(0.3), lineWidth: 1))
         } header: {
           Text("Appearance")
         } footer: {
@@ -57,6 +69,7 @@ struct AppSettingsView: View {
             }
           }) {
             Label("Open Tailscale", systemImage: "network")
+              .foregroundStyle(themeStore.current.controlTint(for: effectiveScheme))
           }
           .accessibilityHint("Opens the Tailscale app to manually enable the VPN")
         }

@@ -1,159 +1,196 @@
 import SwiftUI
 
+/// Types text on the remote computer one key at a time.
+///
+/// The emulated keyboard reports state, not characters, so each character needs a
+/// press report followed by a release. Repeating the same character twice in a row
+/// also needs an explicit release in between or the host sees a single keystroke.
+enum KeyboardSender {
+  static let keyDelay: Duration = .milliseconds(12)
+
+  static func type(_ text: String, using manager: WebRTCManager) async {
+    for character in text {
+      let (key, modifier) = HIDKeyCode.from(character: character)
+      guard let key else { continue }
+      manager.sendKeyboard(modifier: modifier, keys: [key.rawValue])
+      try? await Task.sleep(for: keyDelay)
+      manager.sendKeyboardRelease()
+      try? await Task.sleep(for: keyDelay)
+    }
+  }
+
+  static func press(
+    _ key: HIDKeyCode,
+    modifier: HIDService.ModifierKey,
+    using manager: WebRTCManager
+  ) async {
+    manager.sendKeyboard(modifier: modifier, keys: [key.rawValue])
+    try? await Task.sleep(for: .milliseconds(60))
+    manager.sendKeyboardRelease()
+  }
+}
+
 struct KeyboardPanelView: View {
   let session: KVMSession
   @State private var inputText = ""
-  @State private var activeModifiers: HIDService.ModifierKey = []
+  @State private var stickyModifiers: HIDService.ModifierKey = []
   @FocusState private var textFieldFocused: Bool
+  @Environment(\.theme) private var theme
+  @Environment(\.colorScheme) private var colorScheme
+
+  private let functionKeys: [(String, HIDKeyCode)] = [
+    ("F1", .f1), ("F2", .f2), ("F3", .f3), ("F4", .f4), ("F5", .f5), ("F6", .f6),
+    ("F7", .f7), ("F8", .f8), ("F9", .f9), ("F10", .f10), ("F11", .f11), ("F12", .f12)
+  ]
+
+  private let navigationKeys: [(String, String, HIDKeyCode)] = [
+    ("Esc", "escape", .escape), ("Tab", "arrow.right.to.line", .tab),
+    ("Enter", "return", .enter), ("Space", "space", .space),
+    ("Del", "delete.right", .delete), ("Bksp", "delete.left", .backspace),
+    ("Ins", "text.insert", .insert), ("Home", "arrow.up.to.line", .home),
+    ("End", "arrow.down.to.line", .end), ("PgUp", "arrow.up.doc", .pageUp),
+    ("PgDn", "arrow.down.doc", .pageDown), ("PrtSc", "camera", .printScreen)
+  ]
+
+  private let shortcuts: [(String, HIDService.ModifierKey, HIDKeyCode)] = [
+    ("Ctrl+Alt+Del", [.leftCtrl, .leftAlt], .delete),
+    ("Ctrl+C", .leftCtrl, .c), ("Ctrl+V", .leftCtrl, .v),
+    ("Ctrl+X", .leftCtrl, .x), ("Ctrl+Z", .leftCtrl, .z),
+    ("Ctrl+A", .leftCtrl, .a), ("Ctrl+S", .leftCtrl, .s),
+    ("Alt+Tab", .leftAlt, .tab), ("Alt+F4", .leftAlt, .f4),
+    ("Win+D", .leftMeta, .d), ("Win+E", .leftMeta, .e),
+    ("Win+L", .leftMeta, .l), ("Win+R", .leftMeta, .r)
+  ]
 
   var body: some View {
-    VStack(spacing: 0) {
-      // Text input bar
-      HStack(spacing: 8) {
-        TextField("Type to send…", text: $inputText)
-          .textFieldStyle(.roundedBorder)
-          .autocorrectionDisabled()
-          .autocapitalization(.none)
-          .focused($textFieldFocused)
-          .onSubmit { sendText() }
-
-        Button("Send") { sendText() }
-          .buttonStyle(.borderedProminent)
-      }
-      .padding(.horizontal, 12)
-      .padding(.vertical, 8)
-
-      Divider()
-
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 6) {
-          modifierButton("Ctrl", modifier: .leftCtrl)
-          modifierButton("Alt", modifier: .leftAlt)
-          modifierButton("Shift", modifier: .leftShift)
-          modifierButton("Meta", modifier: .leftMeta)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 18) {
+        if !session.canSendInput {
+          Label(
+            "Waiting for the device's keyboard channel…",
+            systemImage: "exclamationmark.circle"
+          )
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-      }
 
-      Divider()
+        HStack(spacing: 8) {
+          TextField("Type to send…", text: $inputText)
+            .textFieldStyle(.roundedBorder)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .focused($textFieldFocused)
+            .onSubmit(sendText)
+          Button("Send", systemImage: "paperplane.fill", action: sendText)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderedProminent)
+            .tint(theme.accent)
+            .disabled(inputText.isEmpty || !session.canSendInput)
+        }
+        .padding(.horizontal, 16)
 
-      // Function keys
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 6) {
-          keyButton("Esc", key: .escape)
-          ForEach(Array(zip(1...12, [HIDKeyCode.f1, .f2, .f3, .f4, .f5, .f6, .f7, .f8, .f9, .f10, .f11, .f12])), id: \.0) { num, code in
-            keyButton("F\(num)", key: code)
+        keySection("Modifiers") {
+          ForEach(modifierOptions, id: \.0) { label, modifier in
+            Toggle(label, isOn: modifierBinding(modifier))
+              .toggleStyle(.button)
+              .buttonStyle(.bordered)
+      .foregroundStyle(theme.controlTint(for: colorScheme))
+              .font(.footnote.weight(.medium))
           }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-      }
 
-      Divider()
+        keySection("Navigation") {
+          ForEach(navigationKeys, id: \.0) { label, _, key in
+            keyButton(label, key: key)
+          }
+        }
 
-      // Navigation and special keys
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 6) {
-          keyButton("Tab", key: .tab)
-          keyButton("Del", key: .delete)
-          keyButton("Ins", key: .insert)
-          keyButton("Home", key: .home)
-          keyButton("End", key: .end)
-          keyButton("PgUp", key: .pageUp)
-          keyButton("PgDn", key: .pageDown)
+        keySection("Arrows") {
           keyButton("↑", key: .upArrow)
           keyButton("↓", key: .downArrow)
           keyButton("←", key: .leftArrow)
           keyButton("→", key: .rightArrow)
-          keyButton("PrtSc", key: .printScreen)
-          keyButton("NumLk", key: .numLock)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-      }
 
-      Divider()
-
-      // Shortcuts
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 6) {
-          shortcutButton("Ctrl+Alt+Del") {
-            sendCombo(modifier: [.leftCtrl, .leftAlt], key: .delete)
+        keySection("Function keys") {
+          ForEach(functionKeys, id: \.0) { label, key in
+            keyButton(label, key: key)
           }
-          shortcutButton("Ctrl+C") { sendCombo(modifier: .leftCtrl, key: .c) }
-          shortcutButton("Ctrl+V") { sendCombo(modifier: .leftCtrl, key: .v) }
-          shortcutButton("Ctrl+Z") { sendCombo(modifier: .leftCtrl, key: .z) }
-          shortcutButton("Ctrl+A") { sendCombo(modifier: .leftCtrl, key: .a) }
-          shortcutButton("Ctrl+X") { sendCombo(modifier: .leftCtrl, key: .x) }
-          shortcutButton("Alt+F4") { sendCombo(modifier: .leftAlt, key: .f4) }
-          shortcutButton("Alt+Tab") { sendCombo(modifier: .leftAlt, key: .tab) }
-          shortcutButton("Win+D") { sendCombo(modifier: .leftMeta, key: .d) }
-          shortcutButton("Win+L") { sendCombo(modifier: .leftMeta, key: .l) }
-          shortcutButton("Win+R") { sendCombo(modifier: .leftMeta, key: .r) }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+
+        keySection("Shortcuts") {
+          ForEach(shortcuts, id: \.0) { label, modifier, key in
+            Button(label) { send(key: key, modifier: modifier) }
+              .buttonStyle(.bordered)
+      .foregroundStyle(theme.controlTint(for: colorScheme))
+              .font(.footnote.weight(.medium))
+              .disabled(!session.canSendInput)
+          }
+        }
       }
+      .padding(.vertical, 16)
     }
-    .background(Color(uiColor: .systemGroupedBackground))
+  }
+
+  private var modifierOptions: [(String, HIDService.ModifierKey)] {
+    [("Ctrl", .leftCtrl), ("Alt", .leftAlt), ("Shift", .leftShift), ("Cmd", .leftMeta)]
   }
 
   @ViewBuilder
-  private func modifierButton(_ label: String, modifier: HIDService.ModifierKey) -> some View {
-    let active = activeModifiers.contains(modifier)
-    Button(label) {
-      if active {
-        activeModifiers.remove(modifier)
-      } else {
-        activeModifiers.insert(modifier)
+  private func keySection<Content: View>(
+    _ title: String,
+    @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(title)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 16)
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 8) {
+          content()
+        }
+        .padding(.horizontal, 16)
       }
     }
-    .buttonStyle(.bordered)
-    .tint(active ? .accentColor : .secondary)
-    .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
   }
 
-  @ViewBuilder
   private func keyButton(_ label: String, key: HIDKeyCode) -> some View {
-    Button(label) {
-      sendKey(key)
-    }
-    .buttonStyle(.bordered)
-    .monospaced()
+    Button(label) { send(key: key, modifier: stickyModifiers) }
+      .buttonStyle(.bordered)
+      .foregroundStyle(theme.controlTint(for: colorScheme))
+      .font(.footnote.weight(.medium).monospaced())
+      .disabled(!session.canSendInput)
   }
 
-  @ViewBuilder
-  private func shortcutButton(_ label: String, action: @escaping () -> Void) -> some View {
-    Button(label, action: action)
-      .buttonStyle(.bordered)
-      .tint(.orange)
+  private func modifierBinding(_ modifier: HIDService.ModifierKey) -> Binding<Bool> {
+    Binding(
+      get: { stickyModifiers.contains(modifier) },
+      set: { isOn in
+        if isOn {
+          stickyModifiers.insert(modifier)
+        } else {
+          stickyModifiers.remove(modifier)
+        }
+      }
+    )
   }
 
   private func sendText() {
-    guard !inputText.isEmpty else { return }
-    for char in inputText {
-      let (keyCode, modifier) = HIDKeyCode.from(character: char)
-      guard let code = keyCode else { continue }
-      session.manager.sendKeyboard(modifier: modifier, keys: [code.rawValue])
-      Thread.sleep(forTimeInterval: 0.02)
-      session.manager.sendKeyboardRelease()
-    }
+    guard !inputText.isEmpty, session.canSendInput else { return }
+    let text = inputText
     inputText = ""
+    Task { await KeyboardSender.type(text, using: session.manager) }
   }
 
-  private func sendKey(_ key: HIDKeyCode) {
-    session.manager.sendKeyboard(modifier: activeModifiers, keys: [key.rawValue])
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-      session.manager.sendKeyboardRelease()
-      self.activeModifiers = []
-    }
-  }
-
-  private func sendCombo(modifier: HIDService.ModifierKey, key: HIDKeyCode) {
-    session.manager.sendKeyboard(modifier: modifier, keys: [key.rawValue])
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-      session.manager.sendKeyboardRelease()
+  /// Sends the key with any sticky modifiers, then clears them the way a
+  /// one-shot modifier behaves on an on-screen keyboard.
+  private func send(key: HIDKeyCode, modifier: HIDService.ModifierKey) {
+    guard session.canSendInput else { return }
+    Task {
+      await KeyboardSender.press(key, modifier: modifier, using: session.manager)
+      await MainActor.run { stickyModifiers = [] }
     }
   }
 }
