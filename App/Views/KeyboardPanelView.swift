@@ -76,15 +76,27 @@ struct KeyboardPanelView: View {
         }
 
         HStack(spacing: 8) {
-          TextField("Type to send…", text: $inputText)
-            .textFieldStyle(.roundedBorder)
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-            .focused($textFieldFocused)
-            .onSubmit(sendText)
+          if #available(iOS 26.0, *) {
+            TextField("Type to send…", text: $inputText)
+              .textFieldStyle(.plain)
+              .padding(.horizontal, 12)
+              .padding(.vertical, 8)
+              .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+              .autocorrectionDisabled()
+              .textInputAutocapitalization(.never)
+              .focused($textFieldFocused)
+              .onSubmit(sendText)
+          } else {
+            TextField("Type to send…", text: $inputText)
+              .textFieldStyle(.roundedBorder)
+              .autocorrectionDisabled()
+              .textInputAutocapitalization(.never)
+              .focused($textFieldFocused)
+              .onSubmit(sendText)
+          }
           Button("Send", systemImage: "paperplane.fill", action: sendText)
             .labelStyle(.iconOnly)
-            .buttonStyle(.borderedProminent)
+            .keyboardButtonStyle(isProminent: true)
             .tint(theme.accent)
             .disabled(inputText.isEmpty || !session.canSendInput)
         }
@@ -94,8 +106,9 @@ struct KeyboardPanelView: View {
           ForEach(modifierOptions, id: \.0) { label, modifier in
             Toggle(label, isOn: modifierBinding(modifier))
               .toggleStyle(.button)
-              .buttonStyle(.bordered)
-      .foregroundStyle(theme.controlTint(for: colorScheme))
+              .keyboardButtonStyle()
+              .foregroundStyle(stickyModifiers.contains(modifier) ? .white : theme.controlTint(for: colorScheme))
+              .tint(theme.accent)
               .font(.footnote.weight(.medium))
           }
         }
@@ -122,8 +135,8 @@ struct KeyboardPanelView: View {
         keySection("Shortcuts") {
           ForEach(shortcuts, id: \.0) { label, modifier, key in
             Button(label) { send(key: key, modifier: modifier) }
-              .buttonStyle(.bordered)
-      .foregroundStyle(theme.controlTint(for: colorScheme))
+              .keyboardButtonStyle()
+              .foregroundStyle(theme.controlTint(for: colorScheme))
               .font(.footnote.weight(.medium))
               .disabled(!session.canSendInput)
           }
@@ -148,17 +161,26 @@ struct KeyboardPanelView: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 16)
       ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          content()
+        if #available(iOS 26.0, *) {
+          GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+              content()
+            }
+            .padding(.horizontal, 16)
+          }
+        } else {
+          HStack(spacing: 8) {
+            content()
+          }
+          .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
       }
     }
   }
 
   private func keyButton(_ label: String, key: HIDKeyCode) -> some View {
     Button(label) { send(key: key, modifier: stickyModifiers) }
-      .buttonStyle(.bordered)
+      .keyboardButtonStyle()
       .foregroundStyle(theme.controlTint(for: colorScheme))
       .font(.footnote.weight(.medium).monospaced())
       .disabled(!session.canSendInput)
@@ -191,6 +213,26 @@ struct KeyboardPanelView: View {
     Task {
       await KeyboardSender.press(key, modifier: modifier, using: session.manager)
       await MainActor.run { stickyModifiers = [] }
+    }
+  }
+}
+
+
+private extension View {
+  @ViewBuilder
+  func keyboardButtonStyle(isProminent: Bool = false) -> some View {
+    if #available(iOS 26.0, *) {
+      if isProminent {
+        self.buttonStyle(.glassProminent)
+      } else {
+        self.buttonStyle(.glass)
+      }
+    } else {
+      if isProminent {
+        self.buttonStyle(.borderedProminent)
+      } else {
+        self.buttonStyle(.bordered)
+      }
     }
   }
 }
