@@ -325,7 +325,7 @@ struct ContentView: View {
       }
       Spacer()
       if reachability.isRefreshing {
-        ProgressView()
+        LoaderCircleIcon().frame(width: 16, height: 16).foregroundStyle(.secondary)
       }
     }
     .padding(.horizontal, 4)

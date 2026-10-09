@@ -470,8 +470,9 @@ struct KVMSessionView: View {
         .padding(.vertical, 5)
         .background(theme.accent.opacity(0.15), in: Capsule())
 
-      ProgressView()
-        .tint(theme.controlTint(for: .dark))
+      CircleDashedIcon()
+        .frame(width: 24, height: 24)
+        .foregroundStyle(theme.controlTint(for: .dark))
     }
   }
 
@@ -606,9 +607,9 @@ struct KVMSessionView: View {
   private var reconnectingBanner: some View {
     VStack {
       HStack(spacing: 8) {
-        ProgressView()
-          .controlSize(.small)
-          .tint(.white)
+        CircleDashedIcon()
+          .frame(width: 14, height: 14)
+          .foregroundStyle(.white)
         Text(session.statusMessage)
           .font(.footnote.weight(.medium))
           .foregroundStyle(.white)

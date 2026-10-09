@@ -167,7 +167,7 @@ struct DeviceSettingsView: View {
     }
     .statusMessage($status)
     .overlay {
-      if isLoading { ProgressView() }
+      if isLoading { LoaderCircleIcon().frame(width: 24, height: 24).foregroundStyle(.secondary) }
     }
     .task { await load() }
     .refreshable { await load() }

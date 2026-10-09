@@ -295,7 +295,7 @@ private struct OCRCaptureView: View {
         }
 
         if isProcessing {
-          ProgressView("Reading photo…")
+          HStack(spacing: 8) { LoaderCircleIcon().frame(width: 16, height: 16); Text("Reading photo…") }
         } else {
           VStack(spacing: 12) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -557,7 +557,7 @@ struct CloudTabView: View {
       if isSignedIn {
         Section {
           if isLoading && devices.isEmpty {
-            HStack { ProgressView(); Text("Loading devices…").foregroundStyle(.secondary) }
+            HStack(spacing: 8) { LoaderCircleIcon().frame(width: 16, height: 16); Text("Loading devices…").foregroundStyle(.secondary) }
           } else if devices.isEmpty {
             ContentUnavailableView(
               "No devices on this account",

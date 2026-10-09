@@ -30,7 +30,7 @@ struct PowerControlView: View {
               .accessibilityLabel(atxState.hdd ? "Active" : "Idle")
           }
         } else if isLoading {
-          ProgressView()
+          LoaderCircleIcon().frame(width: 24, height: 24).foregroundStyle(.secondary)
         } else {
           Text("The ATX extension is not connected.")
             .foregroundStyle(.secondary)
