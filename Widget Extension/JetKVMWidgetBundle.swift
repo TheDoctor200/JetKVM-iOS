@@ -24,6 +24,7 @@ struct KVMConnectionLiveActivity: Widget {
           } icon: {
             Image(systemName: "display")
               .foregroundStyle(.tint)
+              .symbolEffect(.pulse, isActive: context.state.isConnected)
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
@@ -37,6 +38,7 @@ struct KVMConnectionLiveActivity: Widget {
             }
             if context.state.isConnected && context.state.latencyMs > 0 {
               Text("\(context.state.latencyMs) ms")
+                .contentTransition(.numericText())
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             }
@@ -56,6 +58,7 @@ struct KVMConnectionLiveActivity: Widget {
       } compactLeading: {
         Image(systemName: "display")
           .foregroundStyle(.tint)
+              .symbolEffect(.pulse, isActive: context.state.isConnected)
       } compactTrailing: {
         HStack(spacing: 4) {
           Circle()
@@ -63,6 +66,7 @@ struct KVMConnectionLiveActivity: Widget {
             .frame(width: 6, height: 6)
           if context.state.latencyMs > 0 {
             Text("\(context.state.latencyMs)ms")
+              .contentTransition(.numericText())
               .font(.caption2)
           }
         }
@@ -92,7 +96,8 @@ struct LockScreenActivityView: View {
     HStack(spacing: 16) {
       Image(systemName: "display")
         .font(.title)
-        .foregroundStyle(.tint)
+        .foregroundStyle(context.state.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        .symbolEffect(.pulse, isActive: context.state.isConnected)
 
       VStack(alignment: .leading, spacing: 4) {
         Text(context.attributes.deviceName)
@@ -101,6 +106,7 @@ struct LockScreenActivityView: View {
         Text(context.state.statusMessage)
           .font(.subheadline)
           .foregroundStyle(.secondary)
+          .contentTransition(.opacity)
       }
 
       Spacer()
@@ -110,17 +116,33 @@ struct LockScreenActivityView: View {
           Circle()
             .fill(context.state.isConnected ? Color.green : Color.red)
             .frame(width: 10, height: 10)
+            .shadow(color: context.state.isConnected ? .green.opacity(0.6) : .clear, radius: 4)
           Text(context.state.isConnected ? "Live" : "Off")
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(context.state.isConnected ? .green : .secondary)
         }
         if context.state.isConnected && context.state.latencyMs > 0 {
           Text("\(context.state.latencyMs) ms")
-            .font(.caption)
+                .contentTransition(.numericText())
+            .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
         }
       }
     }
     .padding(.horizontal, 16)
-    .padding(.vertical, 12)
+    .padding(.vertical, 14)
+    .widgetGlassEffect()
+  }
+}
+
+
+extension View {
+  @ViewBuilder
+  func widgetGlassEffect() -> some View {
+    if #available(iOS 26.0, *) {
+      self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    } else {
+      self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
   }
 }

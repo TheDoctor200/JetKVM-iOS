@@ -3,8 +3,12 @@ import SwiftUI
 struct ContentView: View {
   @State private var store = DeviceStore()
   @State private var themeStore = ThemeStore()
+  @State private var reachability = ReachabilityMonitor()
   @State private var showAddDevice = false
   @State private var showSettings = false
+  @State private var deviceToEdit: KVMDevice?
+  @State private var deviceToCustomise: KVMDevice?
+  @State private var deviceToDelete: KVMDevice?
   @State private var activeSession: KVMSession?
   @State private var navigateToSession = false
   @Environment(\.colorScheme) private var systemScheme
@@ -27,30 +31,59 @@ struct ContentView: View {
       }
     }
     .preferredColorScheme(themeStore.colorMode.colorScheme)
-    .tint(theme.accent)
+    .tint(theme.controlTint(for: effectiveScheme))
     .sheet(isPresented: $showAddDevice) {
       AddDeviceView(store: store)
         .environment(\.theme, theme)
-        .tint(theme.accent)
+        .tint(theme.controlTint(for: effectiveScheme))
         .preferredColorScheme(themeStore.colorMode.colorScheme)
     }
     .sheet(isPresented: $showSettings) {
       AppSettingsView(themeStore: themeStore)
-        .tint(theme.accent)
+        .tint(theme.controlTint(for: effectiveScheme))
         .preferredColorScheme(themeStore.colorMode.colorScheme)
+    }
+    .sheet(item: $deviceToCustomise) { device in
+      DeviceCustomiseView(device: device, store: store)
+        .environment(\.theme, theme)
+        .tint(theme.controlTint(for: effectiveScheme))
+        .preferredColorScheme(themeStore.colorMode.colorScheme)
+    }
+    .sheet(item: $deviceToEdit) { device in
+      DeviceEditorView(device: device, store: store)
+        .environment(\.theme, theme)
+        .tint(theme.controlTint(for: effectiveScheme))
+        .preferredColorScheme(themeStore.colorMode.colorScheme)
+    }
+    // Removing a device also forgets its saved password, and there is no undo,
+    // so confirm before doing it.
+    .confirmationDialog(
+      "Remove \(deviceToDelete?.name ?? "device")?",
+      isPresented: Binding { deviceToDelete != nil } set: { if !$0 { deviceToDelete = nil } },
+      titleVisibility: .visible,
+      presenting: deviceToDelete
+    ) { device in
+      Button("Remove Device", role: .destructive) { removeDevice(device) }
+    } message: { _ in
+      // Deliberately avoids the word "device" for the phone: it already means
+      // the JetKVM everywhere else in this screen.
+      Text("Its saved password is forgotten too. The JetKVM itself is not changed, and you can add it again later.")
     }
     .environment(\.theme, theme)
     .environment(\.colorMode, themeStore.colorMode)
+    .task { reachability.refresh(devices: store.devices) }
+    .onChange(of: store.devices.count) { _, _ in
+      reachability.refresh(devices: store.devices)
+    }
   }
 
   private var homeContent: some View {
     ZStack {
-      LinearGradient(
-        colors: theme.gradientColors(for: effectiveScheme),
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-      )
-      .ignoresSafeArea()
+      // The hero used to paint its own backdrop over a flat page fill, which left
+      // a hard horizontal seam where the two met. One wash behind everything
+      // means the device sits in the same light as the list below it.
+      ThemeBackdrop(theme: theme, colorScheme: effectiveScheme, intensity: 0.9)
+        .ignoresSafeArea()
 
       ScrollView {
         VStack(spacing: 0) {
@@ -59,6 +92,7 @@ struct ContentView: View {
         }
         .padding(.bottom, 40)
       }
+      .refreshable { reachability.refresh(devices: store.devices) }
       .frame(maxWidth: isRegularWidth ? 900 : .infinity)
     }
   }
@@ -67,12 +101,19 @@ struct ContentView: View {
     NavigationStack {
       homeContent
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.clear, for: .navigationBar)
+        // `.clear` only sets the bar's fill style; the bar still lays down its
+        // own background treatment, which shows as a seam across the wash just
+        // under the toolbar. Hiding it lets the backdrop run unbroken from the
+        // status bar down past the device.
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarColorScheme(effectiveScheme == .dark ? .dark : .light, for: .navigationBar)
         .toolbar { appToolbar }
         .navigationDestination(isPresented: $navigateToSession) {
           if let session = activeSession {
             KVMSessionView(session: session)
+              // A new device means a new session object, so give it a new identity
+              // instead of reusing the previous session's state.
+              .id(session.device.id)
               .environment(\.theme, theme)
               .environment(\.colorMode, themeStore.colorMode)
           }
@@ -84,19 +125,22 @@ struct ContentView: View {
     NavigationSplitView {
       iPadSidebar
         .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 420)
+        // The toolbar has to live on the sidebar's own navigation bar; attached to
+        // the split view itself it has no bar to render into and disappears.
+        .toolbar { sidebarToolbar }
     } detail: {
       iPadDetail
     }
     .navigationSplitViewStyle(.balanced)
-    .toolbar { appToolbar }
   }
 
   private var iPadSidebar: some View {
     List {
       if store.devices.isEmpty {
-        Text("No devices yet")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+        Button("Add your first JetKVM", systemImage: "plus.circle.fill") {
+          showAddDevice = true
+        }
+        .font(.subheadline)
       }
       if !store.localDevices.isEmpty {
         iPadSection(title: "Local Network", icon: "wifi", devices: store.localDevices)
@@ -123,9 +167,18 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .swipeActions {
-          Button("Delete", systemImage: "trash", role: .destructive) {
-            removeDevice(device)
+          Button("Remove", systemImage: "trash", role: .destructive) {
+            deviceToDelete = device
           }
+          Button("Rename & Icon", systemImage: "paintbrush") {
+            deviceToCustomise = device
+          }
+        }
+        .contextMenu {
+          Button("Rename & Icon", systemImage: "paintbrush") { deviceToCustomise = device }
+          Button("Edit Connection", systemImage: "slider.horizontal.3") { deviceToEdit = device }
+          Divider()
+          Button("Remove Device", systemImage: "trash", role: .destructive) { deviceToDelete = device }
         }
       }
     } header: {
@@ -135,19 +188,22 @@ struct ContentView: View {
 
   private func iPadDeviceRow(device: KVMDevice) -> some View {
     HStack(spacing: 10) {
+      ReachabilityBadge(reachability: reachability.status(for: device), showsLabel: false)
       VStack(alignment: .leading, spacing: 2) {
         Text(device.name)
           .font(.headline)
           .lineLimit(1)
-        Text(device.connectionType == .cloud ? "cloud.jetkvm.com" : "\(device.host):\(device.port)")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .lineLimit(1)
+        if !device.subtitle.isEmpty {
+          Text(device.subtitle)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
       }
       Spacer()
       if activeSession?.device.id == device.id {
         Image(systemName: "checkmark.circle.fill")
-          .foregroundStyle(theme.accent)
+          .foregroundStyle(theme.controlTint(for: effectiveScheme))
       }
     }
     .padding(.vertical, 2)
@@ -157,6 +213,7 @@ struct ContentView: View {
   private var iPadDetail: some View {
     if let session = activeSession {
       KVMSessionView(session: session)
+        .id(session.device.id)
         .environment(\.theme, theme)
         .environment(\.colorMode, themeStore.colorMode)
     } else {
@@ -166,12 +223,8 @@ struct ContentView: View {
         description: Text("Choose a JetKVM device from the sidebar to start a session.")
       )
       .background {
-        LinearGradient(
-          colors: theme.gradientColors(for: effectiveScheme),
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
+        ThemeBackdrop(theme: theme, colorScheme: effectiveScheme, intensity: 0.8)
+          .ignoresSafeArea()
       }
     }
   }
@@ -179,29 +232,45 @@ struct ContentView: View {
   @ToolbarContentBuilder
   private var appToolbar: some ToolbarContent {
     ToolbarItem(placement: .principal) {
-      Image("JetKVMLogo")
-        .resizable()
-        .scaledToFit()
-        .frame(height: 22)
-        .colorMultiply(effectiveScheme == .dark ? .white : .primary)
+      Text("JetKVM")
+        .font(.headline.weight(.semibold))
     }
+    sidebarToolbar
+  }
+
+  @ToolbarContentBuilder
+  private var sidebarToolbar: some ToolbarContent {
     ToolbarItem(placement: .primaryAction) {
-      Button("Add Device", systemImage: "plus.circle.fill") { showAddDevice = true }
-        .tint(theme.accent)
+      Button("Add Device", systemImage: "plus") { showAddDevice = true }
+        .tint(theme.controlTint(for: effectiveScheme))
     }
     ToolbarItem(placement: .cancellationAction) {
       Button("Settings", systemImage: "gearshape") { showSettings = true }
-        .tint(theme.accent)
+        .tint(theme.controlTint(for: effectiveScheme))
     }
   }
 
   // MARK: - Hero Section
 
+  /// The hero is the whole screen when there is nothing else on it, and a header
+  /// once there is. Both cases scale with the width class so the device neither
+  /// swamps a small phone nor floats in an iPad's whitespace.
+  private var heroHeight: CGFloat {
+    if store.devices.isEmpty {
+      return isRegularWidth ? 360 : 290
+    }
+    return isRegularWidth ? 250 : 200
+  }
+
   private var heroSection: some View {
     VStack(spacing: 0) {
-      DeviceHeroView(theme: theme, colorScheme: effectiveScheme)
-        .frame(height: store.devices.isEmpty ? 360 : 240)
-        .clipped()
+      DeviceHeroView(
+        theme: theme,
+        colorScheme: effectiveScheme,
+        maxImageWidth: isRegularWidth ? 460 : 320
+      )
+      .frame(height: heroHeight)
+        .allowsHitTesting(false)
 
       if store.devices.isEmpty {
         emptyCallToAction
@@ -215,7 +284,7 @@ struct ContentView: View {
       VStack(spacing: 6) {
         Text("No KVM Devices Yet")
           .font(.title3.weight(.bold))
-        Text("Scan your local network, add a device manually, or sign in to JetKVM Cloud.")
+        Text("Add a device manually or sign in to JetKVM Cloud.")
           .font(.subheadline)
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
@@ -230,40 +299,51 @@ struct ContentView: View {
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(theme.prominentFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
       }
       .padding(.horizontal, 24)
 
-      HStack(spacing: 24) {
-        connectionChip(icon: "wifi", label: "Local Network")
-        connectionChip(icon: "cloud", label: "Cloud")
-        connectionChip(icon: "network.badge.shield.half.filled", label: "Tailscale")
-      }
-      .padding(.top, 4)
     }
     .padding(.vertical, 20)
   }
 
-  private func connectionChip(icon: String, label: String) -> some View {
-    VStack(spacing: 5) {
-      Image(systemName: icon)
-        .font(.callout)
-        .foregroundStyle(theme.accent)
-      Text(label)
-        .font(.caption2)
-        .foregroundStyle(.secondary)
+  // MARK: - Device List
+
+  private var listHeader: some View {
+    HStack(alignment: .firstTextBaseline) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Devices")
+          .font(.largeTitle.weight(.bold))
+        Text(summary)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+          .contentTransition(.numericText())
+          .animation(.smooth, value: summary)
+      }
+      Spacer()
+      if reachability.isRefreshing {
+        ProgressView()
+      }
     }
+    .padding(.horizontal, 4)
+    .padding(.bottom, 4)
   }
 
-  // MARK: - Device List
+  private var summary: String {
+    let total = store.devices.count
+    let online = store.devices.filter { reachability.status(for: $0) == .online }.count
+    let devices = total == 1 ? "1 device" : "\(total) devices"
+    return online > 0 ? "\(devices) · \(online) online" : devices
+  }
 
   @ViewBuilder
   private var deviceListSection: some View {
     if !store.devices.isEmpty {
       VStack(spacing: 20) {
+        listHeader
         if !store.localDevices.isEmpty {
           deviceSection(title: "Local Network", icon: "wifi", devices: store.localDevices)
         }
@@ -275,7 +355,7 @@ struct ContentView: View {
         }
       }
       .padding(.horizontal, 16)
-      .padding(.top, 20)
+      .padding(.top, 8)
     }
   }
 
@@ -285,7 +365,7 @@ struct ContentView: View {
       HStack(spacing: 8) {
         Image(systemName: icon)
           .font(.caption.weight(.bold))
-          .foregroundStyle(theme.accent)
+          .foregroundStyle(theme.controlTint(for: effectiveScheme))
         Text(title.uppercased())
           .font(.caption.weight(.bold))
           .foregroundStyle(.secondary)
@@ -305,11 +385,16 @@ struct ContentView: View {
           DeviceCardView(
             device: device,
             theme: theme,
-            colorScheme: effectiveScheme
+            colorScheme: effectiveScheme,
+            reachability: reachability.status(for: device)
           ) {
             startSession(device: device)
+          } onCustomise: {
+            deviceToCustomise = device
+          } onEdit: {
+            deviceToEdit = device
           } onDelete: {
-            removeDevice(device)
+            deviceToDelete = device
           }
         }
       }
@@ -324,8 +409,10 @@ struct ContentView: View {
   private func removeDevice(_ device: KVMDevice) {
     if activeSession?.device.id == device.id {
       activeSession = nil
+      navigateToSession = false
     }
-    store.remove(device)
+    deviceToDelete = nil
+    withAnimation(.bouncy) { store.remove(device) }
   }
 }
 
@@ -334,80 +421,15 @@ struct ContentView: View {
 struct DeviceHeroView: View {
   let theme: AppTheme
   let colorScheme: ColorScheme
-
-  @State private var floatOffset: CGFloat = 0
-  @State private var glowOpacity: Double = 0.4
-  @State private var rotationAngle: Double = 0
-  @State private var appeared = false
+  var maxImageWidth: CGFloat = 320
 
   var body: some View {
-    ZStack {
-      // Radial glow behind device
-      RadialGradient(
-        colors: [theme.accent.opacity(glowOpacity), .clear],
-        center: .center,
-        startRadius: 10,
-        endRadius: 160
-      )
-      .scaleEffect(x: 2, y: 1)
-      .offset(y: 20)
-
-      // Device image with floating + slight tilt
-      Image("JetKVMDevice")
-        .resizable()
-        .scaledToFit()
-        .frame(maxWidth: 340)
-        .shadow(color: theme.accent.opacity(0.25), radius: 30, x: 0, y: 20)
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.15), radius: 20, x: 0, y: 10)
-        .offset(y: floatOffset)
-        .rotation3DEffect(
-          .degrees(rotationAngle),
-          axis: (x: 0.1, y: 1, z: 0),
-          perspective: 0.5
-        )
-        .scaleEffect(appeared ? 1 : 0.85)
-        .opacity(appeared ? 1 : 0)
-
-      // Reflection / shimmer bar
-      LinearGradient(
-        colors: [.clear, theme.accent.opacity(0.06), .clear],
-        startPoint: .leading,
-        endPoint: .trailing
-      )
-      .frame(height: 2)
-      .offset(y: 60 + floatOffset)
-      .blur(radius: 4)
-    }
-    .onAppear {
-      withAnimation(.spring(duration: 0.8, bounce: 0.3)) {
-        appeared = true
-        rotationAngle = 2
-      }
-      // Floating animation
-      withAnimation(
-        .easeInOut(duration: 3.2)
-        .repeatForever(autoreverses: true)
-        .delay(0.8)
-      ) {
-        floatOffset = -12
-      }
-      // Glow pulse
-      withAnimation(
-        .easeInOut(duration: 2.5)
-        .repeatForever(autoreverses: true)
-        .delay(0.5)
-      ) {
-        glowOpacity = 0.65
-      }
-      // Subtle rock
-      withAnimation(
-        .easeInOut(duration: 5)
-        .repeatForever(autoreverses: true)
-        .delay(1)
-      ) {
-        rotationAngle = -2
-      }
-    }
+    Image("JetKVMDevice")
+      .resizable()
+      .scaledToFit()
+      .frame(maxWidth: maxImageWidth)
+      .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.12), radius: 18, y: 12)
+      .accessibilityHidden(true)
   }
 }
 
@@ -417,104 +439,104 @@ struct DeviceCardView: View {
   let device: KVMDevice
   let theme: AppTheme
   let colorScheme: ColorScheme
+  let reachability: DeviceReachability
   let onTap: () -> Void
+  let onCustomise: () -> Void
+  let onEdit: () -> Void
   let onDelete: () -> Void
-
-  @State private var isPressing = false
-  @State private var appeared = false
 
   var body: some View {
     Button(action: onTap) {
       HStack(spacing: 14) {
-        // Icon
-        ZStack {
-          RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(
-              LinearGradient(
-                colors: [theme.accent.opacity(0.25), theme.secondaryAccent.opacity(0.12)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-              )
-            )
-            .frame(width: 52, height: 52)
-
-          Image("JetKVMDevice")
-            .resizable()
-            .scaledToFill()
-            .frame(width: 52, height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .saturation(0.6)
-            .overlay(
-              RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(theme.accent.opacity(0.25))
-            )
-        }
+        DeviceIconTile(device: device, theme: theme)
 
         VStack(alignment: .leading, spacing: 3) {
           Text(device.name)
             .font(.headline)
             .foregroundStyle(.primary)
             .lineLimit(1)
-          Text(
-            device.connectionType == .cloud
-              ? "cloud.jetkvm.com"
-              : "\(device.host):\(device.port)"
-          )
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .monospaced()
-          .lineLimit(1)
-          Label(device.connectionType.displayName, systemImage: device.connectionType.systemImage)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(theme.accent)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(theme.accent.opacity(0.12), in: Capsule())
+          if !device.subtitle.isEmpty {
+            Text(device.subtitle)
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .monospaced()
+              .lineLimit(1)
+          }
+          // At the largest text sizes these two chips no longer fit side by
+          // side, so fall back to the icon alone rather than letting the row
+          // clip.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+              connectionChip(showsLabel: true)
+              ReachabilityBadge(reachability: reachability)
+            }
+            HStack(spacing: 8) {
+              connectionChip(showsLabel: false)
+              ReachabilityBadge(reachability: reachability, showsLabel: false)
+            }
+          }
         }
 
         Spacer()
 
         Image(systemName: "chevron.right")
           .font(.caption.weight(.semibold))
-          .foregroundStyle(theme.accent.opacity(0.6))
+          .foregroundStyle(.tertiary)
       }
+    }
+    .buttonStyle(DeviceCardButtonStyle(theme: theme, colorScheme: colorScheme))
+    .contextMenu {
+      Button("Connect", systemImage: "play.fill") { onTap() }
+      Button("Rename & Icon", systemImage: "paintbrush") { onCustomise() }
+      Button("Edit Connection", systemImage: "slider.horizontal.3") { onEdit() }
+      Divider()
+      Button("Remove Device", systemImage: "trash", role: .destructive) { onDelete() }
+    }
+  }
+
+  @ViewBuilder
+  private func connectionChip(showsLabel: Bool) -> some View {
+    Group {
+      if showsLabel {
+        Label(device.connectionType.displayName, systemImage: device.connectionType.systemImage)
+          .labelStyle(.titleAndIcon)
+      } else {
+        Label(device.connectionType.displayName, systemImage: device.connectionType.systemImage)
+          .labelStyle(.iconOnly)
+      }
+    }
+      .font(.caption2.weight(.medium))
+      .lineLimit(1)
+      .foregroundStyle(theme.controlTint(for: colorScheme))
+      .padding(.horizontal, 7)
+      .padding(.vertical, 2)
+      .background(theme.accent.opacity(0.12), in: Capsule())
+      .accessibilityLabel(device.connectionType.displayName)
+  }
+}
+
+/// Card chrome plus its pressed state.
+///
+/// The press is read from the button's own tracking rather than a long-press
+/// gesture layered on top: that gesture competed with the long press that opens
+/// the context menu, and with no distance limit it never let go of the pressed
+/// look once a drag turned into a scroll.
+private struct DeviceCardButtonStyle: ButtonStyle {
+  let theme: AppTheme
+  let colorScheme: ColorScheme
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
       .padding(.horizontal, 14)
       .padding(.vertical, 12)
       .background(
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-          .fill(theme.cardBackground(for: colorScheme))
-          .shadow(
-            color: colorScheme == .dark
-              ? theme.accent.opacity(0.08)
-              : .black.opacity(0.06),
-            radius: 8, x: 0, y: 4
-          )
-          .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-              .stroke(
-                theme.accent.opacity(isPressing ? 0.5 : 0.1),
-                lineWidth: 1
-              )
-          )
+        ThemedCardBackground(
+          theme: theme,
+          colorScheme: colorScheme,
+          isHighlighted: configuration.isPressed
+        )
       )
-      .scaleEffect(isPressing ? 0.97 : 1)
-      .opacity(appeared ? 1 : 0)
-      .offset(y: appeared ? 0 : 12)
-    }
-    .buttonStyle(.plain)
-    .onLongPressGesture(minimumDuration: 0, maximumDistance: .infinity) {
-    } onPressingChanged: { p in
-      withAnimation(.snappy(duration: 0.15)) { isPressing = p }
-    }
-    .contextMenu {
-      Button("Connect") { onTap() }
-      Divider()
-      Button("Delete", systemImage: "trash", role: .destructive) { onDelete() }
-    }
-    .onAppear {
-      withAnimation(.spring(duration: 0.5, bounce: 0.2).delay(0.1)) {
-        appeared = true
-      }
-    }
+      .scaleEffect(configuration.isPressed ? 0.97 : 1)
+      .animation(.bouncy(duration: 0.15), value: configuration.isPressed)
   }
 }

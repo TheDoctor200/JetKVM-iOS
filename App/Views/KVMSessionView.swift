@@ -257,7 +257,7 @@ struct KVMSessionView: View {
         caption: session.preferences.rotation.label,
         isActive: session.preferences.rotation != .none
       ) {
-        withAnimation(.snappy) { session.preferences.rotateClockwise() }
+        withAnimation(.bouncy) { session.preferences.rotateClockwise() }
       }
 
       railButton(
@@ -266,7 +266,7 @@ struct KVMSessionView: View {
         caption: session.preferences.fitMode.label,
         isActive: session.preferences.fitMode == .fill
       ) {
-        withAnimation(.snappy) { session.preferences.toggleFitMode() }
+        withAnimation(.bouncy) { session.preferences.toggleFitMode() }
       }
 
       railButton(
@@ -275,7 +275,7 @@ struct KVMSessionView: View {
         caption: isPanZoomMode ? "Pan" : "Touch",
         isActive: isPanZoomMode
       ) {
-        withAnimation(.snappy) { isPanZoomMode.toggle() }
+        withAnimation(.bouncy) { isPanZoomMode.toggle() }
       }
 
 
@@ -285,7 +285,7 @@ struct KVMSessionView: View {
         caption: orientationLocked ? "Locked" : "Auto",
         isActive: orientationLocked
       ) {
-        withAnimation(.snappy) {
+        withAnimation(.bouncy) {
           orientationLocked.toggle()
           // SwiftUI doesn't have a direct lock, but setting this might be enough if we just want a visual toggle
           // Real orientation lock uses GeometryPreferences in iOS 16+.
@@ -310,7 +310,7 @@ struct KVMSessionView: View {
         caption: "Hide",
         isActive: false
       ) {
-        withAnimation(.snappy) { controlsVisible = false }
+        withAnimation(.bouncy) { controlsVisible = false }
       }
 
 
@@ -320,7 +320,7 @@ struct KVMSessionView: View {
         caption: "Gamepad",
         isActive: gameController.isVirtualControllerConnected
       ) {
-        withAnimation(.snappy) {
+        withAnimation(.bouncy) {
           if gameController.isVirtualControllerConnected {
             gameController.disconnectVirtualController()
           } else {

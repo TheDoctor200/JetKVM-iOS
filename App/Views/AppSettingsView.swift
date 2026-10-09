@@ -17,7 +17,7 @@ struct AppSettingsView: View {
             HStack(spacing: 0) {
               ForEach(AppColorMode.allCases) { mode in
                 Button {
-                  withAnimation(.snappy) { themeStore.colorMode = mode }
+                  withAnimation(.bouncy) { themeStore.colorMode = mode }
                 } label: {
                   Text(mode.displayName)
                     .font(.subheadline.weight(.medium))
@@ -38,7 +38,7 @@ struct AppSettingsView: View {
             HStack(spacing: 0) {
               ForEach(AppColorMode.allCases) { mode in
                 Button {
-                  withAnimation(.snappy) { themeStore.colorMode = mode }
+                  withAnimation(.bouncy) { themeStore.colorMode = mode }
                 } label: {
                   Text(mode.displayName)
                     .font(.subheadline.weight(.medium))
@@ -66,7 +66,7 @@ struct AppSettingsView: View {
           LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 10)], spacing: 16) {
             ForEach(themeStore.availableThemes) { theme in
               ThemeChipView(theme: theme, isSelected: themeStore.current == theme) {
-                withAnimation(.snappy) { themeStore.current = theme }
+                withAnimation(.bouncy) { themeStore.current = theme }
               }
             }
           }
@@ -78,7 +78,7 @@ struct AppSettingsView: View {
             Spacer()
             if !themeStore.isDefault {
               Button("Reset") {
-                withAnimation(.snappy) { themeStore.resetToDefaults() }
+                withAnimation(.bouncy) { themeStore.resetToDefaults() }
               }
               .textCase(nil)
             }
@@ -169,7 +169,7 @@ struct AppSettingsView: View {
   }
 
   private func unlockRainbow() {
-    withAnimation(.snappy) { themeStore.unlockRainbow() }
+    withAnimation(.bouncy) { themeStore.unlockRainbow() }
   }
 
   private func copySupportInfo() {
@@ -177,12 +177,12 @@ struct AppSettingsView: View {
       "Theme: \(themeStore.current.displayName), \(themeStore.colorMode.displayName)"
     ])
     copyCount += 1
-    withAnimation(.snappy) { didCopySupportInfo = true }
+    withAnimation(.bouncy) { didCopySupportInfo = true }
     let copy = copyCount
     Task {
       try? await Task.sleep(for: .seconds(1.6))
       guard copy == copyCount else { return }
-      withAnimation(.snappy) { didCopySupportInfo = false }
+      withAnimation(.bouncy) { didCopySupportInfo = false }
     }
   }
 }
