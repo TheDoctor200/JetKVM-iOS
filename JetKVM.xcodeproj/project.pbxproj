@@ -1,578 +1,574 @@
 // !$*UTF8*$!
 {
-    archiveVersion = 1;
-    classes = {
-    };
-    objectVersion = 77;
-    objects = {
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
 
 /* Begin PBXBuildFile section */
-        17E3A00EB447578007CA4722 /* HIDService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D649B3464AD7A90AB0BE8D9B /* HIDService.swift */; };
-        1FB04DFCA687922CB6C10854 /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */; };
-        33988961F6A350544AE0FE81 /* KeyboardPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */; };
-        34ED7AFDECB8A5FC72138743 /* DeviceSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54AA943F625905F358031234 /* DeviceSettingsView.swift */; };
-        3933A6F2FA9DC15DED72B4AE /* AppSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602838DCC0B8C8F08404C76D /* AppSettingsView.swift */; };
-        636328DBC77F24D5067E534B /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082B3576F8D96B2358F4B079 /* AppTheme.swift */; };
-        6399CB4A0B663E889BA29DF4 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE392EB916A54A33CFDC118 /* App.swift */; };
-        6968D7EF77E6D895902AA59C /* KVMSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38B0F95AF2F1948BA74B0A2 /* KVMSessionView.swift */; };
-        79022129308E1952A9575F93 /* WebRTCManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */; };
-        796030DCCF225E78C33B68B3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8C2D63663C86657D526CF0 /* ContentView.swift */; };
-        7A7A777F3AF07A898AD916D4 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */; };
-        7E314BC3C070BD903A824193 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */; };
-        7E84861F3D0E13C9134007D5 /* JetKVM Widget Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-        8EC598ACAE910F7367E49411 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BDF2F5750849FD7F2006C486 /* Assets.xcassets */; };
-        973C4AB59FDD556C1EA7A022 /* JSONRPCService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 324F2891BB6817A126A861B7 /* JSONRPCService.swift */; };
-        9EC67767D64B47D0D72EF1AC /* KVMVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB24514A5D9C9836DC3A8C5 /* KVMVideoView.swift */; };
-        A78127F9146939A3DD1CAF95 /* JetKVMWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF222F2C5DD67FEDC1DE307 /* JetKVMWidgetBundle.swift */; };
-        B6066A50CE62588F53A90057 /* KVMDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */; };
-        CACC10C2A2BC603DB8F75687 /* MDNSScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B457CF33221076A4D4C0E8E /* MDNSScanner.swift */; };
-        D7D8CF4EAFBD624557F48D8F /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = C40B0C420657E882DDDF2EBE /* WebRTC */; };
-        DDD6A6117C7ADABA23309170 /* KVMSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F9EE123266C0D2F332B400D /* KVMSession.swift */; };
-        F2DF756A89C5C1E6F3252E5F /* PowerControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E341050870C0C73A0336F37 /* PowerControlView.swift */; };
+		17E3A00EB447578007CA4722 /* HIDService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D649B3464AD7A90AB0BE8D9B /* HIDService.swift */; };
+		1FB04DFCA687922CB6C10854 /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */; };
+		33988961F6A350544AE0FE81 /* KeyboardPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */; };
+		34ED7AFDECB8A5FC72138743 /* DeviceSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54AA943F625905F358031234 /* DeviceSettingsView.swift */; };
+		3933A6F2FA9DC15DED72B4AE /* AppSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602838DCC0B8C8F08404C76D /* AppSettingsView.swift */; };
+		636328DBC77F24D5067E534B /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082B3576F8D96B2358F4B079 /* AppTheme.swift */; };
+		6399CB4A0B663E889BA29DF4 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE392EB916A54A33CFDC118 /* App.swift */; };
+		6968D7EF77E6D895902AA59C /* KVMSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38B0F95AF2F1948BA74B0A2 /* KVMSessionView.swift */; };
+		79022129308E1952A9575F93 /* WebRTCManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */; };
+		796030DCCF225E78C33B68B3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8C2D63663C86657D526CF0 /* ContentView.swift */; };
+		7A7A777F3AF07A898AD916D4 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */; };
+		7E314BC3C070BD903A824193 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */; };
+		7E84861F3D0E13C9134007D5 /* JetKVM Widget Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8EC598ACAE910F7367E49411 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BDF2F5750849FD7F2006C486 /* Assets.xcassets */; };
+		973C4AB59FDD556C1EA7A022 /* JSONRPCService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 324F2891BB6817A126A861B7 /* JSONRPCService.swift */; };
+		9EC67767D64B47D0D72EF1AC /* KVMVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB24514A5D9C9836DC3A8C5 /* KVMVideoView.swift */; };
+		A78127F9146939A3DD1CAF95 /* JetKVMWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF222F2C5DD67FEDC1DE307 /* JetKVMWidgetBundle.swift */; };
+		B6066A50CE62588F53A90057 /* KVMDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */; };
+		D7D8CF4EAFBD624557F48D8F /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = C40B0C420657E882DDDF2EBE /* WebRTC */; };
+		DDD6A6117C7ADABA23309170 /* KVMSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F9EE123266C0D2F332B400D /* KVMSession.swift */; };
+		F2DF756A89C5C1E6F3252E5F /* PowerControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E341050870C0C73A0336F37 /* PowerControlView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-        72BE4E2C35F090ED46C430FC /* PBXContainerItemProxy */ = {
-            isa = PBXContainerItemProxy;
-            containerPortal = 803B892371E8CD80C3D4EA5F /* Project object */;
-            proxyType = 1;
-            remoteGlobalIDString = 900225D2E380E3CBC02F8951;
-            remoteInfo = "JetKVM Widget Extension";
-        };
+		72BE4E2C35F090ED46C430FC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 803B892371E8CD80C3D4EA5F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 900225D2E380E3CBC02F8951;
+			remoteInfo = "JetKVM Widget Extension";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-        EE5B649CB37BF66595412ABD /* Embed Foundation Extensions */ = {
-            isa = PBXCopyFilesBuildPhase;
-            buildActionMask = 2147483647;
-            dstPath = "";
-            dstSubfolderSpec = 13;
-            files = (
-                7E84861F3D0E13C9134007D5 /* JetKVM Widget Extension.appex in Embed Foundation Extensions */,
-            );
-            name = "Embed Foundation Extensions";
-            runOnlyForDeploymentPostprocessing = 0;
-        };
+		EE5B649CB37BF66595412ABD /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7E84861F3D0E13C9134007D5 /* JetKVM Widget Extension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-        082B3576F8D96B2358F4B079 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
-        1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
-        2D8C2D63663C86657D526CF0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-        324F2891BB6817A126A861B7 /* JSONRPCService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONRPCService.swift; sourceTree = "<group>"; };
-        4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "JetKVM Widget Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-        54AA943F625905F358031234 /* DeviceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSettingsView.swift; sourceTree = "<group>"; };
-        5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMDevice.swift; sourceTree = "<group>"; };
-        5F9EE123266C0D2F332B400D /* KVMSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMSession.swift; sourceTree = "<group>"; };
-        602838DCC0B8C8F08404C76D /* AppSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsView.swift; sourceTree = "<group>"; };
-        6E341050870C0C73A0336F37 /* PowerControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerControlView.swift; sourceTree = "<group>"; };
-        7B457CF33221076A4D4C0E8E /* MDNSScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MDNSScanner.swift; sourceTree = "<group>"; };
-        8F2C6476327BB49313DD5E46 /* JetKVM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JetKVM.app; sourceTree = BUILT_PRODUCTS_DIR; };
-        9EB24514A5D9C9836DC3A8C5 /* KVMVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMVideoView.swift; sourceTree = "<group>"; };
-        BDF2F5750849FD7F2006C486 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-        D649B3464AD7A90AB0BE8D9B /* HIDService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDService.swift; sourceTree = "<group>"; };
-        D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebRTCManager.swift; sourceTree = "<group>"; };
-        DCE392EB916A54A33CFDC118 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
-        E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAttributes.swift; sourceTree = "<group>"; };
-        F38B0F95AF2F1948BA74B0A2 /* KVMSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMSessionView.swift; sourceTree = "<group>"; };
-        FCF222F2C5DD67FEDC1DE307 /* JetKVMWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JetKVMWidgetBundle.swift; sourceTree = "<group>"; };
-        FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardPanelView.swift; sourceTree = "<group>"; };
+		082B3576F8D96B2358F4B079 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
+		2D8C2D63663C86657D526CF0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		324F2891BB6817A126A861B7 /* JSONRPCService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONRPCService.swift; sourceTree = "<group>"; };
+		4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "JetKVM Widget Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		54AA943F625905F358031234 /* DeviceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSettingsView.swift; sourceTree = "<group>"; };
+		5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMDevice.swift; sourceTree = "<group>"; };
+		5F9EE123266C0D2F332B400D /* KVMSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMSession.swift; sourceTree = "<group>"; };
+		602838DCC0B8C8F08404C76D /* AppSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsView.swift; sourceTree = "<group>"; };
+		6E341050870C0C73A0336F37 /* PowerControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerControlView.swift; sourceTree = "<group>"; };
+		8F2C6476327BB49313DD5E46 /* JetKVM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JetKVM.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9EB24514A5D9C9836DC3A8C5 /* KVMVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMVideoView.swift; sourceTree = "<group>"; };
+		BDF2F5750849FD7F2006C486 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D649B3464AD7A90AB0BE8D9B /* HIDService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDService.swift; sourceTree = "<group>"; };
+		D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebRTCManager.swift; sourceTree = "<group>"; };
+		DCE392EB916A54A33CFDC118 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAttributes.swift; sourceTree = "<group>"; };
+		F38B0F95AF2F1948BA74B0A2 /* KVMSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMSessionView.swift; sourceTree = "<group>"; };
+		FCF222F2C5DD67FEDC1DE307 /* JetKVMWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JetKVMWidgetBundle.swift; sourceTree = "<group>"; };
+		FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardPanelView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-        322497570CE9B0E8DA481569 /* Frameworks */ = {
-            isa = PBXFrameworksBuildPhase;
-            buildActionMask = 2147483647;
-            files = (
-                D7D8CF4EAFBD624557F48D8F /* WebRTC in Frameworks */,
-            );
-            runOnlyForDeploymentPostprocessing = 0;
-        };
+		322497570CE9B0E8DA481569 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D7D8CF4EAFBD624557F48D8F /* WebRTC in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-        1E92AC5FB21FC51DBB5479C9 /* Services */ = {
-            isa = PBXGroup;
-            children = (
-                D649B3464AD7A90AB0BE8D9B /* HIDService.swift */,
-                324F2891BB6817A126A861B7 /* JSONRPCService.swift */,
-                7B457CF33221076A4D4C0E8E /* MDNSScanner.swift */,
-                D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */,
-            );
-            path = Services;
-            sourceTree = "<group>";
-        };
-        2024772746348DB7C92B3291 /* Products */ = {
-            isa = PBXGroup;
-            children = (
-                4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */,
-                8F2C6476327BB49313DD5E46 /* JetKVM.app */,
-            );
-            name = Products;
-            sourceTree = "<group>";
-        };
-        457E1C2A10CA0FD5788F23BB /* Shared */ = {
-            isa = PBXGroup;
-            children = (
-                E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */,
-            );
-            path = Shared;
-            sourceTree = "<group>";
-        };
-        797CE5713A410288FED67A3D /* Models */ = {
-            isa = PBXGroup;
-            children = (
-                082B3576F8D96B2358F4B079 /* AppTheme.swift */,
-                5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */,
-                5F9EE123266C0D2F332B400D /* KVMSession.swift */,
-            );
-            path = Models;
-            sourceTree = "<group>";
-        };
-        7B0CE605A653F7C3975066AA /* Widget Extension */ = {
-            isa = PBXGroup;
-            children = (
-                FCF222F2C5DD67FEDC1DE307 /* JetKVMWidgetBundle.swift */,
-            );
-            path = "Widget Extension";
-            sourceTree = "<group>";
-        };
-        8CCE72ED364FBD0A4AA979A5 /* App */ = {
-            isa = PBXGroup;
-            children = (
-                DCE392EB916A54A33CFDC118 /* App.swift */,
-                BDF2F5750849FD7F2006C486 /* Assets.xcassets */,
-                2D8C2D63663C86657D526CF0 /* ContentView.swift */,
-                797CE5713A410288FED67A3D /* Models */,
-                1E92AC5FB21FC51DBB5479C9 /* Services */,
-                EF51A17B3EE6DECA4D3A6AD5 /* Views */,
-            );
-            path = App;
-            sourceTree = "<group>";
-        };
-        AA4879E0951A0E540B7D17CE = {
-            isa = PBXGroup;
-            children = (
-                8CCE72ED364FBD0A4AA979A5 /* App */,
-                457E1C2A10CA0FD5788F23BB /* Shared */,
-                7B0CE605A653F7C3975066AA /* Widget Extension */,
-                2024772746348DB7C92B3291 /* Products */,
-            );
-            sourceTree = "<group>";
-        };
-        EF51A17B3EE6DECA4D3A6AD5 /* Views */ = {
-            isa = PBXGroup;
-            children = (
-                1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */,
-                602838DCC0B8C8F08404C76D /* AppSettingsView.swift */,
-                54AA943F625905F358031234 /* DeviceSettingsView.swift */,
-                FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */,
-                F38B0F95AF2F1948BA74B0A2 /* KVMSessionView.swift */,
-                9EB24514A5D9C9836DC3A8C5 /* KVMVideoView.swift */,
-                6E341050870C0C73A0336F37 /* PowerControlView.swift */,
-            );
-            path = Views;
-            sourceTree = "<group>";
-        };
+		1E92AC5FB21FC51DBB5479C9 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				D649B3464AD7A90AB0BE8D9B /* HIDService.swift */,
+				324F2891BB6817A126A861B7 /* JSONRPCService.swift */,
+				D85B59F8EA7909140C29DA4A /* WebRTCManager.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		2024772746348DB7C92B3291 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */,
+				8F2C6476327BB49313DD5E46 /* JetKVM.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		457E1C2A10CA0FD5788F23BB /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				E2AE8941302ED4CD5E15842C /* LiveActivityAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		797CE5713A410288FED67A3D /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				082B3576F8D96B2358F4B079 /* AppTheme.swift */,
+				5767D104BCFBCF5A7D14C601 /* KVMDevice.swift */,
+				5F9EE123266C0D2F332B400D /* KVMSession.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		7B0CE605A653F7C3975066AA /* Widget Extension */ = {
+			isa = PBXGroup;
+			children = (
+				FCF222F2C5DD67FEDC1DE307 /* JetKVMWidgetBundle.swift */,
+			);
+			path = "Widget Extension";
+			sourceTree = "<group>";
+		};
+		8CCE72ED364FBD0A4AA979A5 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				DCE392EB916A54A33CFDC118 /* App.swift */,
+				BDF2F5750849FD7F2006C486 /* Assets.xcassets */,
+				2D8C2D63663C86657D526CF0 /* ContentView.swift */,
+				797CE5713A410288FED67A3D /* Models */,
+				1E92AC5FB21FC51DBB5479C9 /* Services */,
+				EF51A17B3EE6DECA4D3A6AD5 /* Views */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		AA4879E0951A0E540B7D17CE = {
+			isa = PBXGroup;
+			children = (
+				8CCE72ED364FBD0A4AA979A5 /* App */,
+				457E1C2A10CA0FD5788F23BB /* Shared */,
+				7B0CE605A653F7C3975066AA /* Widget Extension */,
+				2024772746348DB7C92B3291 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EF51A17B3EE6DECA4D3A6AD5 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				1A4D236CCCE2A8CE82115081 /* AddDeviceView.swift */,
+				602838DCC0B8C8F08404C76D /* AppSettingsView.swift */,
+				54AA943F625905F358031234 /* DeviceSettingsView.swift */,
+				FE8A3BD6352340D2CF7891B6 /* KeyboardPanelView.swift */,
+				F38B0F95AF2F1948BA74B0A2 /* KVMSessionView.swift */,
+				9EB24514A5D9C9836DC3A8C5 /* KVMVideoView.swift */,
+				6E341050870C0C73A0336F37 /* PowerControlView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-        15A8479FB435CD62E4CBBA6F /* JetKVM */ = {
-            isa = PBXNativeTarget;
-            buildConfigurationList = ACD12A1AB27D1470D76AB04F /* Build configuration list for PBXNativeTarget "JetKVM" */;
-            buildPhases = (
-                E04BB9F58CC3F30855C6C923 /* Sources */,
-                18B420BFF0D4A5B1055B996F /* Resources */,
-                322497570CE9B0E8DA481569 /* Frameworks */,
-                EE5B649CB37BF66595412ABD /* Embed Foundation Extensions */,
-            );
-            buildRules = (
-            );
-            dependencies = (
-                BCE1FF7915E968E0144D2D5B /* PBXTargetDependency */,
-            );
-            name = JetKVM;
-            packageProductDependencies = (
-                C40B0C420657E882DDDF2EBE /* WebRTC */,
-            );
-            productName = JetKVM;
-            productReference = 8F2C6476327BB49313DD5E46 /* JetKVM.app */;
-            productType = "com.apple.product-type.application";
-        };
-        900225D2E380E3CBC02F8951 /* JetKVM Widget Extension */ = {
-            isa = PBXNativeTarget;
-            buildConfigurationList = 83FE8684C627991BF1FD5B60 /* Build configuration list for PBXNativeTarget "JetKVM Widget Extension" */;
-            buildPhases = (
-                91AA20B6C92AFFDFE39BE85D /* Sources */,
-            );
-            buildRules = (
-            );
-            dependencies = (
-            );
-            name = "JetKVM Widget Extension";
-            packageProductDependencies = (
-            );
-            productName = "JetKVM Widget Extension";
-            productReference = 4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */;
-            productType = "com.apple.product-type.app-extension";
-        };
+		15A8479FB435CD62E4CBBA6F /* JetKVM */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ACD12A1AB27D1470D76AB04F /* Build configuration list for PBXNativeTarget "JetKVM" */;
+			buildPhases = (
+				E04BB9F58CC3F30855C6C923 /* Sources */,
+				18B420BFF0D4A5B1055B996F /* Resources */,
+				322497570CE9B0E8DA481569 /* Frameworks */,
+				EE5B649CB37BF66595412ABD /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BCE1FF7915E968E0144D2D5B /* PBXTargetDependency */,
+			);
+			name = JetKVM;
+			packageProductDependencies = (
+				C40B0C420657E882DDDF2EBE /* WebRTC */,
+			);
+			productName = JetKVM;
+			productReference = 8F2C6476327BB49313DD5E46 /* JetKVM.app */;
+			productType = "com.apple.product-type.application";
+		};
+		900225D2E380E3CBC02F8951 /* JetKVM Widget Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 83FE8684C627991BF1FD5B60 /* Build configuration list for PBXNativeTarget "JetKVM Widget Extension" */;
+			buildPhases = (
+				91AA20B6C92AFFDFE39BE85D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "JetKVM Widget Extension";
+			packageProductDependencies = (
+			);
+			productName = "JetKVM Widget Extension";
+			productReference = 4ABA94C04470C42944BA04DD /* JetKVM Widget Extension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-        803B892371E8CD80C3D4EA5F /* Project object */ = {
-            isa = PBXProject;
-            attributes = {
-                BuildIndependentTargetsInParallel = YES;
-                LastUpgradeCheck = 2650;
-            };
-            buildConfigurationList = CDEF5C12A893450B28FD0FC8 /* Build configuration list for PBXProject "JetKVM" */;
-            developmentRegion = en;
-            hasScannedForEncodings = 0;
-            knownRegions = (
-                Base,
-                en,
-            );
-            mainGroup = AA4879E0951A0E540B7D17CE;
-            minimizedProjectReferenceProxies = 1;
-            packageReferences = (
-                2B9F4DD6246449F2A70DA75C /* XCRemoteSwiftPackageReference "WebRTC" */,
-            );
-            preferredProjectObjectVersion = 77;
-            productRefGroup = 2024772746348DB7C92B3291 /* Products */;
-            projectDirPath = "";
-            projectRoot = "";
-            targets = (
-                15A8479FB435CD62E4CBBA6F /* JetKVM */,
-                900225D2E380E3CBC02F8951 /* JetKVM Widget Extension */,
-            );
-        };
+		803B892371E8CD80C3D4EA5F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2650;
+			};
+			buildConfigurationList = CDEF5C12A893450B28FD0FC8 /* Build configuration list for PBXProject "JetKVM" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AA4879E0951A0E540B7D17CE;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2B9F4DD6246449F2A70DA75C /* XCRemoteSwiftPackageReference "WebRTC" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2024772746348DB7C92B3291 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				15A8479FB435CD62E4CBBA6F /* JetKVM */,
+				900225D2E380E3CBC02F8951 /* JetKVM Widget Extension */,
+			);
+		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-        18B420BFF0D4A5B1055B996F /* Resources */ = {
-            isa = PBXResourcesBuildPhase;
-            buildActionMask = 2147483647;
-            files = (
-                8EC598ACAE910F7367E49411 /* Assets.xcassets in Resources */,
-            );
-            runOnlyForDeploymentPostprocessing = 0;
-        };
+		18B420BFF0D4A5B1055B996F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8EC598ACAE910F7367E49411 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-        91AA20B6C92AFFDFE39BE85D /* Sources */ = {
-            isa = PBXSourcesBuildPhase;
-            buildActionMask = 2147483647;
-            files = (
-                A78127F9146939A3DD1CAF95 /* JetKVMWidgetBundle.swift in Sources */,
-                7A7A777F3AF07A898AD916D4 /* LiveActivityAttributes.swift in Sources */,
-            );
-            runOnlyForDeploymentPostprocessing = 0;
-        };
-        E04BB9F58CC3F30855C6C923 /* Sources */ = {
-            isa = PBXSourcesBuildPhase;
-            buildActionMask = 2147483647;
-            files = (
-                1FB04DFCA687922CB6C10854 /* AddDeviceView.swift in Sources */,
-                6399CB4A0B663E889BA29DF4 /* App.swift in Sources */,
-                3933A6F2FA9DC15DED72B4AE /* AppSettingsView.swift in Sources */,
-                636328DBC77F24D5067E534B /* AppTheme.swift in Sources */,
-                796030DCCF225E78C33B68B3 /* ContentView.swift in Sources */,
-                34ED7AFDECB8A5FC72138743 /* DeviceSettingsView.swift in Sources */,
-                17E3A00EB447578007CA4722 /* HIDService.swift in Sources */,
-                973C4AB59FDD556C1EA7A022 /* JSONRPCService.swift in Sources */,
-                B6066A50CE62588F53A90057 /* KVMDevice.swift in Sources */,
-                DDD6A6117C7ADABA23309170 /* KVMSession.swift in Sources */,
-                6968D7EF77E6D895902AA59C /* KVMSessionView.swift in Sources */,
-                9EC67767D64B47D0D72EF1AC /* KVMVideoView.swift in Sources */,
-                33988961F6A350544AE0FE81 /* KeyboardPanelView.swift in Sources */,
-                7E314BC3C070BD903A824193 /* LiveActivityAttributes.swift in Sources */,
-                CACC10C2A2BC603DB8F75687 /* MDNSScanner.swift in Sources */,
-                F2DF756A89C5C1E6F3252E5F /* PowerControlView.swift in Sources */,
-                79022129308E1952A9575F93 /* WebRTCManager.swift in Sources */,
-            );
-            runOnlyForDeploymentPostprocessing = 0;
-        };
+		91AA20B6C92AFFDFE39BE85D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A78127F9146939A3DD1CAF95 /* JetKVMWidgetBundle.swift in Sources */,
+				7A7A777F3AF07A898AD916D4 /* LiveActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E04BB9F58CC3F30855C6C923 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1FB04DFCA687922CB6C10854 /* AddDeviceView.swift in Sources */,
+				6399CB4A0B663E889BA29DF4 /* App.swift in Sources */,
+				3933A6F2FA9DC15DED72B4AE /* AppSettingsView.swift in Sources */,
+				636328DBC77F24D5067E534B /* AppTheme.swift in Sources */,
+				796030DCCF225E78C33B68B3 /* ContentView.swift in Sources */,
+				34ED7AFDECB8A5FC72138743 /* DeviceSettingsView.swift in Sources */,
+				17E3A00EB447578007CA4722 /* HIDService.swift in Sources */,
+				973C4AB59FDD556C1EA7A022 /* JSONRPCService.swift in Sources */,
+				B6066A50CE62588F53A90057 /* KVMDevice.swift in Sources */,
+				DDD6A6117C7ADABA23309170 /* KVMSession.swift in Sources */,
+				6968D7EF77E6D895902AA59C /* KVMSessionView.swift in Sources */,
+				9EC67767D64B47D0D72EF1AC /* KVMVideoView.swift in Sources */,
+				33988961F6A350544AE0FE81 /* KeyboardPanelView.swift in Sources */,
+				7E314BC3C070BD903A824193 /* LiveActivityAttributes.swift in Sources */,
+				F2DF756A89C5C1E6F3252E5F /* PowerControlView.swift in Sources */,
+				79022129308E1952A9575F93 /* WebRTCManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-        BCE1FF7915E968E0144D2D5B /* PBXTargetDependency */ = {
-            isa = PBXTargetDependency;
-            target = 900225D2E380E3CBC02F8951 /* JetKVM Widget Extension */;
-            targetProxy = 72BE4E2C35F090ED46C430FC /* PBXContainerItemProxy */;
-        };
+		BCE1FF7915E968E0144D2D5B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 900225D2E380E3CBC02F8951 /* JetKVM Widget Extension */;
+			targetProxy = 72BE4E2C35F090ED46C430FC /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-        1070694FFC9E56A38EA4F217 /* Debug */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                ALWAYS_SEARCH_USER_PATHS = NO;
-                ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-                CLANG_ANALYZER_NONNULL = YES;
-                CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-                CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-                CLANG_CXX_LIBRARY = "libc++";
-                CLANG_ENABLE_MODULES = YES;
-                CLANG_ENABLE_OBJC_ARC = YES;
-                CLANG_ENABLE_OBJC_WEAK = YES;
-                CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-                CLANG_WARN_BOOL_CONVERSION = YES;
-                CLANG_WARN_COMMA = YES;
-                CLANG_WARN_CONSTANT_CONVERSION = YES;
-                CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-                CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-                CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-                CLANG_WARN_EMPTY_BODY = YES;
-                CLANG_WARN_ENUM_CONVERSION = YES;
-                CLANG_WARN_INFINITE_RECURSION = YES;
-                CLANG_WARN_INT_CONVERSION = YES;
-                CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-                CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-                CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-                CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-                CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-                CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-                CLANG_WARN_STRICT_PROTOTYPES = YES;
-                CLANG_WARN_SUSPICIOUS_MOVE = YES;
-                CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-                CLANG_WARN_UNREACHABLE_CODE = YES;
-                CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-                CODE_SIGN_IDENTITY = "-";
-                COPY_PHASE_STRIP = NO;
-                DEBUG_INFORMATION_FORMAT = dwarf;
-                ENABLE_STRICT_OBJC_MSGSEND = YES;
-                ENABLE_TESTABILITY = YES;
-                ENABLE_USER_SCRIPT_SANDBOXING = YES;
-                GCC_C_LANGUAGE_STANDARD = gnu11;
-                GCC_DYNAMIC_NO_PIC = NO;
-                GCC_NO_COMMON_BLOCKS = YES;
-                GCC_OPTIMIZATION_LEVEL = 0;
-                GCC_PREPROCESSOR_DEFINITIONS = (
-                    "$(inherited)",
-                    "DEBUG=1",
-                );
-                GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-                GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-                GCC_WARN_UNDECLARED_SELECTOR = YES;
-                GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-                GCC_WARN_UNUSED_FUNCTION = YES;
-                GCC_WARN_UNUSED_VARIABLE = YES;
-                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-                MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-                MTL_FAST_MATH = YES;
-                ONLY_ACTIVE_ARCH = YES;
-                PRODUCT_NAME = "$(TARGET_NAME)";
-                SDKROOT = iphoneos;
-                STRING_CATALOG_GENERATE_SYMBOLS = YES;
-                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-                SWIFT_VERSION = 5.0;
-            };
-            name = Debug;
-        };
-        1FD890738FB24F46FFDFEC22 /* Release */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                CODE_SIGN_IDENTITY = "Apple Development";
-                CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 1;
-                DEVELOPMENT_TEAM = 9HG7UVUX5V;
-                INFOPLIST_FILE = "Widget Extension/Info.plist";
-                LD_RUNPATH_SEARCH_PATHS = (
-                    "$(inherited)",
-                    "@executable_path/Frameworks",
-                    "@executable_path/../../Frameworks",
-                );
-                MARKETING_VERSION = 1.0;
-                PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app.widget-extension;
-                PROVISIONING_PROFILE_SPECIFIER = "";
-                SDKROOT = iphoneos;
-                SWIFT_VERSION = 5.0;
-                        TARGETED_DEVICE_FAMILY = "1,2";
-            };
-            name = Release;
-        };
-        473355CDD621BAD5FFA46EBD /* Debug */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                CODE_SIGN_IDENTITY = "Apple Development";
-                CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 1;
-                DEVELOPMENT_TEAM = 9HG7UVUX5V;
-                INFOPLIST_FILE = "Widget Extension/Info.plist";
-                LD_RUNPATH_SEARCH_PATHS = (
-                    "$(inherited)",
-                    "@executable_path/Frameworks",
-                    "@executable_path/../../Frameworks",
-                );
-                MARKETING_VERSION = 1.0;
-                PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app.widget-extension;
-                PROVISIONING_PROFILE_SPECIFIER = "";
-                SDKROOT = iphoneos;
-                SWIFT_VERSION = 5.0;
-                        TARGETED_DEVICE_FAMILY = "1,2";
-            };
-            name = Debug;
-        };
-        74FC7E3200D049A816512BC6 /* Release */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                ALWAYS_SEARCH_USER_PATHS = NO;
-                ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-                CLANG_ANALYZER_NONNULL = YES;
-                CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-                CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-                CLANG_CXX_LIBRARY = "libc++";
-                CLANG_ENABLE_MODULES = YES;
-                CLANG_ENABLE_OBJC_ARC = YES;
-                CLANG_ENABLE_OBJC_WEAK = YES;
-                CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-                CLANG_WARN_BOOL_CONVERSION = YES;
-                CLANG_WARN_COMMA = YES;
-                CLANG_WARN_CONSTANT_CONVERSION = YES;
-                CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-                CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-                CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-                CLANG_WARN_EMPTY_BODY = YES;
-                CLANG_WARN_ENUM_CONVERSION = YES;
-                CLANG_WARN_INFINITE_RECURSION = YES;
-                CLANG_WARN_INT_CONVERSION = YES;
-                CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-                CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-                CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-                CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-                CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-                CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-                CLANG_WARN_STRICT_PROTOTYPES = YES;
-                CLANG_WARN_SUSPICIOUS_MOVE = YES;
-                CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-                CLANG_WARN_UNREACHABLE_CODE = YES;
-                CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-                CODE_SIGN_IDENTITY = "-";
-                COPY_PHASE_STRIP = NO;
-                DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-                ENABLE_NS_ASSERTIONS = NO;
-                ENABLE_STRICT_OBJC_MSGSEND = YES;
-                ENABLE_USER_SCRIPT_SANDBOXING = YES;
-                GCC_C_LANGUAGE_STANDARD = gnu11;
-                GCC_NO_COMMON_BLOCKS = YES;
-                GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-                GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-                GCC_WARN_UNDECLARED_SELECTOR = YES;
-                GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-                GCC_WARN_UNUSED_FUNCTION = YES;
-                GCC_WARN_UNUSED_VARIABLE = YES;
-                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-                MTL_ENABLE_DEBUG_INFO = NO;
-                MTL_FAST_MATH = YES;
-                PRODUCT_NAME = "$(TARGET_NAME)";
-                SDKROOT = iphoneos;
-                STRING_CATALOG_GENERATE_SYMBOLS = YES;
-                SWIFT_COMPILATION_MODE = wholemodule;
-                SWIFT_OPTIMIZATION_LEVEL = "-O";
-                SWIFT_VERSION = 5.0;
-            };
-            name = Release;
-        };
-        8E18FB90C89C2B53B68FC983 /* Release */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-                ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-                CODE_SIGN_IDENTITY = "iPhone Developer";
-                CURRENT_PROJECT_VERSION = 1;
-                DEVELOPMENT_TEAM = 9HG7UVUX5V;
-                INFOPLIST_FILE = App/Info.plist;
-                LD_RUNPATH_SEARCH_PATHS = (
-                    "$(inherited)",
-                    "@executable_path/Frameworks",
-                );
-                MARKETING_VERSION = 1.0;
-                PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app;
-                PRODUCT_NAME = "$(TARGET_NAME)";
-                SDKROOT = iphoneos;
-                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-                SUPPORTS_MACCATALYST = NO;
-                SWIFT_VERSION = 5.0;
-                TARGETED_DEVICE_FAMILY = "1,2";
-            };
-            name = Release;
-        };
-        BD953EF622F14FC719ED9096 /* Debug */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-                ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-                CODE_SIGN_IDENTITY = "iPhone Developer";
-                CURRENT_PROJECT_VERSION = 1;
-                DEVELOPMENT_TEAM = 9HG7UVUX5V;
-                INFOPLIST_FILE = App/Info.plist;
-                LD_RUNPATH_SEARCH_PATHS = (
-                    "$(inherited)",
-                    "@executable_path/Frameworks",
-                );
-                MARKETING_VERSION = 1.0;
-                PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app;
-                PRODUCT_NAME = "$(TARGET_NAME)";
-                SDKROOT = iphoneos;
-                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-                SUPPORTS_MACCATALYST = NO;
-                SWIFT_VERSION = 5.0;
-                TARGETED_DEVICE_FAMILY = "1,2";
-            };
-            name = Debug;
-        };
+		1070694FFC9E56A38EA4F217 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		1FD890738FB24F46FFDFEC22 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9HG7UVUX5V;
+				INFOPLIST_FILE = "Widget Extension/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.jetcontrol.app.widget-extension";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		473355CDD621BAD5FFA46EBD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9HG7UVUX5V;
+				INFOPLIST_FILE = "Widget Extension/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.jetcontrol.app.widget-extension";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		74FC7E3200D049A816512BC6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8E18FB90C89C2B53B68FC983 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9HG7UVUX5V;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BD953EF622F14FC719ED9096 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9HG7UVUX5V;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-        83FE8684C627991BF1FD5B60 /* Build configuration list for PBXNativeTarget "JetKVM Widget Extension" */ = {
-            isa = XCConfigurationList;
-            buildConfigurations = (
-                473355CDD621BAD5FFA46EBD /* Debug */,
-                1FD890738FB24F46FFDFEC22 /* Release */,
-            );
-            defaultConfigurationIsVisible = 0;
-            defaultConfigurationName = Debug;
-        };
-        ACD12A1AB27D1470D76AB04F /* Build configuration list for PBXNativeTarget "JetKVM" */ = {
-            isa = XCConfigurationList;
-            buildConfigurations = (
-                BD953EF622F14FC719ED9096 /* Debug */,
-                8E18FB90C89C2B53B68FC983 /* Release */,
-            );
-            defaultConfigurationIsVisible = 0;
-            defaultConfigurationName = Debug;
-        };
-        CDEF5C12A893450B28FD0FC8 /* Build configuration list for PBXProject "JetKVM" */ = {
-            isa = XCConfigurationList;
-            buildConfigurations = (
-                1070694FFC9E56A38EA4F217 /* Debug */,
-                74FC7E3200D049A816512BC6 /* Release */,
-            );
-            defaultConfigurationIsVisible = 0;
-            defaultConfigurationName = Debug;
-        };
+		83FE8684C627991BF1FD5B60 /* Build configuration list for PBXNativeTarget "JetKVM Widget Extension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				473355CDD621BAD5FFA46EBD /* Debug */,
+				1FD890738FB24F46FFDFEC22 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		ACD12A1AB27D1470D76AB04F /* Build configuration list for PBXNativeTarget "JetKVM" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD953EF622F14FC719ED9096 /* Debug */,
+				8E18FB90C89C2B53B68FC983 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CDEF5C12A893450B28FD0FC8 /* Build configuration list for PBXProject "JetKVM" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1070694FFC9E56A38EA4F217 /* Debug */,
+				74FC7E3200D049A816512BC6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-        2B9F4DD6246449F2A70DA75C /* XCRemoteSwiftPackageReference "WebRTC" */ = {
-            isa = XCRemoteSwiftPackageReference;
-            repositoryURL = "https://github.com/stasel/WebRTC";
-            requirement = {
-                kind = upToNextMajorVersion;
-                minimumVersion = 125.0.0;
-            };
-        };
+		2B9F4DD6246449F2A70DA75C /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 125.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-        C40B0C420657E882DDDF2EBE /* WebRTC */ = {
-            isa = XCSwiftPackageProductDependency;
-            package = 2B9F4DD6246449F2A70DA75C /* XCRemoteSwiftPackageReference "WebRTC" */;
-            productName = WebRTC;
-        };
+		C40B0C420657E882DDDF2EBE /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2B9F4DD6246449F2A70DA75C /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
+		};
 /* End XCSwiftPackageProductDependency section */
-    };
-    rootObject = 803B892371E8CD80C3D4EA5F /* Project object */;
+	};
+	rootObject = 803B892371E8CD80C3D4EA5F /* Project object */;
 }
