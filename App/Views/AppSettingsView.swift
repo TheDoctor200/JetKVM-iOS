@@ -13,24 +13,48 @@ struct AppSettingsView: View {
     NavigationStack {
       Form {
         Section {
-          HStack(spacing: 0) {
-            ForEach(AppColorMode.allCases) { mode in
-              Button {
-                withAnimation(.snappy) { themeStore.colorMode = mode }
-              } label: {
-                Text(mode.displayName)
-                  .font(.subheadline.weight(.medium))
-                  .frame(maxWidth: .infinity)
-                  .padding(.vertical, 8)
-                  .foregroundStyle(themeStore.colorMode == mode ? .white : themeStore.current.controlTint(for: effectiveScheme))
-                  .background(themeStore.colorMode == mode ? themeStore.current.accent : Color.clear)
-                  .contentShape(Rectangle())
+          if #available(iOS 26.0, *) {
+            HStack(spacing: 0) {
+              ForEach(AppColorMode.allCases) { mode in
+                Button {
+                  withAnimation(.snappy) { themeStore.colorMode = mode }
+                } label: {
+                  Text(mode.displayName)
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .foregroundStyle(themeStore.colorMode == mode ? .white : themeStore.current.controlTint(for: effectiveScheme))
+                    .background(themeStore.colorMode == mode ? themeStore.current.accent : Color.clear)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
               }
-              .buttonStyle(.plain)
             }
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(themeStore.current.accent.opacity(0.3), lineWidth: 1))
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+          } else {
+            HStack(spacing: 0) {
+              ForEach(AppColorMode.allCases) { mode in
+                Button {
+                  withAnimation(.snappy) { themeStore.colorMode = mode }
+                } label: {
+                  Text(mode.displayName)
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .foregroundStyle(themeStore.colorMode == mode ? .white : themeStore.current.controlTint(for: effectiveScheme))
+                    .background(themeStore.colorMode == mode ? themeStore.current.accent : Color.clear)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+              }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(themeStore.current.accent.opacity(0.3), lineWidth: 1))
+            .listRowBackground(themeStore.current.cardBackground(for: effectiveScheme))
           }
-          .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-          .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(themeStore.current.accent.opacity(0.3), lineWidth: 1))
         } header: {
           Text("Appearance")
         } footer: {
@@ -63,15 +87,31 @@ struct AppSettingsView: View {
 
         
         Section("Network") {
-          Button(action: {
-            if let url = URL(string: "tailscale://") {
-              UIApplication.shared.open(url)
+          if #available(iOS 26.0, *) {
+            Button(action: {
+              if let url = URL(string: "tailscale://") {
+                UIApplication.shared.open(url)
+              }
+            }) {
+              Label("Open Tailscale", systemImage: "network")
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-          }) {
-            Label("Open Tailscale", systemImage: "network")
-              .foregroundStyle(themeStore.current.controlTint(for: effectiveScheme))
+            .buttonStyle(.glass)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .accessibilityHint("Opens the Tailscale app to manually enable the VPN")
+          } else {
+            Button(action: {
+              if let url = URL(string: "tailscale://") {
+                UIApplication.shared.open(url)
+              }
+            }) {
+              Label("Open Tailscale", systemImage: "network")
+                .foregroundStyle(themeStore.current.controlTint(for: effectiveScheme))
+            }
+            .accessibilityHint("Opens the Tailscale app to manually enable the VPN")
+            .listRowBackground(themeStore.current.cardBackground(for: effectiveScheme))
           }
-          .accessibilityHint("Opens the Tailscale app to manually enable the VPN")
         }
 
         Section("About") {
