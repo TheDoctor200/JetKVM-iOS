@@ -20,6 +20,7 @@ struct PowerControlView: View {
               atxState.power ? "On" : "Off",
               systemImage: atxState.power ? "circle.fill" : "circle"
             )
+            .symbolEffect(.pulse, isActive: atxState.power)
             .foregroundStyle(atxState.power ? Color.green : Color.secondary)
             .labelStyle(.titleAndIcon)
           }
@@ -54,7 +55,7 @@ struct PowerControlView: View {
       if let dcState {
         Section("DC power") {
           Toggle(isOn: dcBinding) {
-            Label("Output enabled", systemImage: "bolt.fill")
+            Label("Output enabled", systemImage: "bolt.fill").symbolEffect(.bounce, value: dcBinding.wrappedValue)
           }
           if dcState.voltage > 0 {
             LabeledContent("Voltage", value: String(format: "%.1f V", dcState.voltage))

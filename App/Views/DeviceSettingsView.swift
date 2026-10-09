@@ -56,7 +56,7 @@ struct DeviceSettingsView: View {
 
       Section {
         Toggle(isOn: $usbEmulationEnabled) {
-          Label("USB emulation", systemImage: "cable.connector")
+          Label("USB emulation", systemImage: "cable.connector").symbolEffect(.bounce, value: usbEmulationEnabled)
         }
         .onChange(of: usbEmulationEnabled) { _, value in
           perform("USB emulation updated") {
@@ -65,7 +65,7 @@ struct DeviceSettingsView: View {
         }
 
         Toggle(isOn: $jigglerEnabled) {
-          Label("Mouse jiggler", systemImage: "cursorarrow.motionlines")
+          Label("Mouse jiggler", systemImage: "cursorarrow.motionlines").symbolEffect(.bounce, value: jigglerEnabled)
         }
         .onChange(of: jigglerEnabled) { _, value in
           perform("Jiggler updated") {
@@ -126,7 +126,7 @@ struct DeviceSettingsView: View {
           LabeledContent("System version", value: version.systemVersion)
         }
         Toggle(isOn: $autoUpdateEnabled) {
-          Label("Automatic updates", systemImage: "arrow.down.circle")
+          Label("Automatic updates", systemImage: "arrow.down.circle").symbolEffect(.bounce, value: autoUpdateEnabled)
         }
         .onChange(of: autoUpdateEnabled) { _, value in
           perform("Auto update updated") {
@@ -144,7 +144,7 @@ struct DeviceSettingsView: View {
 
       Section("Developer") {
         Toggle(isOn: $devModeEnabled) {
-          Label("Developer mode", systemImage: "hammer")
+          Label("Developer mode", systemImage: "hammer").symbolEffect(.bounce, value: devModeEnabled)
         }
         .onChange(of: devModeEnabled) { _, value in
           perform("Developer mode updated") {
