@@ -14,8 +14,8 @@ struct CircleDashedIcon: View {
                     .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
                     .opacity(isAnimating ? 1 : 0)
                     .animation(
-                        .linear(duration: 0.3)
-                        .delay(Double(i) * 0.1)
+                        .easeInOut(duration: 0.6)
+                        .delay(Double(i) * 0.08)
                         .repeatForever(autoreverses: true),
                         value: isAnimating
                     )

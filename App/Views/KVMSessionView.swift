@@ -44,6 +44,13 @@ struct KVMSessionView: View {
 
       screen
         .ignoresSafeArea()
+        .onTapGesture {
+          if !controlsVisible {
+            withAnimation(.smooth(duration: 0.25)) {
+              revealControls()
+            }
+          }
+        }
 
       if session.manager.connectionState != .connected {
         // Once there is a picture, a blip in the connection shouldn't black the
@@ -387,8 +394,9 @@ struct KVMSessionView: View {
   }
 
   private func bottomButton(_ systemImage: String, _ label: String, panel: SessionPanel) -> some View {
-    Button {
-      activePanel = panel
+    let isActive = activePanel == panel
+    return Button {
+      activePanel = (activePanel == panel ? nil : panel)
       revealControls()
     } label: {
       VStack(spacing: 4) {
@@ -399,10 +407,11 @@ struct KVMSessionView: View {
           .lineLimit(1)
       }
       .frame(maxWidth: .infinity)
-      .foregroundStyle(.white.opacity(0.92))
+      .foregroundStyle(isActive ? AnyShapeStyle(theme.controlTint(for: .dark)) : AnyShapeStyle(Color.white.opacity(0.92)))
       .contentShape(Rectangle())
     }
     .accessibilityLabel(label)
+    .accessibilityAddTraits(isActive ? [.isSelected] : [])
   }
 
   // MARK: - Status
@@ -558,6 +567,10 @@ struct KVMSessionView: View {
 
   // MARK: - Panels
 
+  private var effectivePanelScheme: ColorScheme {
+    colorMode.colorScheme ?? colorScheme
+  }
+
   @ViewBuilder
   private func panelSheet(for panel: SessionPanel) -> some View {
     NavigationStack {
@@ -574,9 +587,12 @@ struct KVMSessionView: View {
         case .diagnostics: DiagnosticsView(session: session)
         }
       }
+      .environment(\.theme, theme)
+      .environment(\.colorScheme, effectivePanelScheme)
+      .environment(\.colorMode, colorMode)
       .scrollContentBackground(.hidden)
       .background {
-        ThemeBackdrop(theme: theme, colorScheme: colorMode.colorScheme ?? colorScheme, intensity: 0.3)
+        ThemeBackdrop(theme: theme, colorScheme: effectivePanelScheme, intensity: 0.3)
           .ignoresSafeArea()
       }
       .navigationTitle(panel.title)
@@ -588,8 +604,11 @@ struct KVMSessionView: View {
         }
       }
     }
+    .environment(\.theme, theme)
+    .environment(\.colorScheme, effectivePanelScheme)
+    .environment(\.colorMode, colorMode)
     .presentationBackground {
-      ThemeBackdrop(theme: theme, colorScheme: colorMode.colorScheme ?? colorScheme, intensity: 0.3)
+      ThemeBackdrop(theme: theme, colorScheme: effectivePanelScheme, intensity: 0.3)
     }
     .presentationDetents(panel == .keyboard ? [.height(300), .large] : [.medium, .large])
     // Keep the remote screen usable behind the keyboard panel. The detent named
@@ -599,7 +618,7 @@ struct KVMSessionView: View {
     )
     .presentationDragIndicator(.visible)
     .preferredColorScheme(colorMode.colorScheme)
-    .tint(theme.controlTint(for: colorMode.colorScheme ?? colorScheme))
+    .tint(theme.controlTint(for: effectivePanelScheme))
   }
 
   // MARK: - Helpers
