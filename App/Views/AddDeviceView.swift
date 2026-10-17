@@ -845,9 +845,40 @@ private struct CloudSignInWebView: UIViewRepresentable {
   func makeUIView(context: Context) -> WKWebView {
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = .default()
+    configuration.defaultWebpagePreferences.preferredContentMode = .mobile
+
+    // Enforce proper mobile responsive viewport and prevent extreme auto-zoom
+    let viewportScriptSource = """
+    (function() {
+      var meta = document.querySelector('meta[name="viewport"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'viewport';
+        document.head.appendChild(meta);
+      }
+      meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+
+      var style = document.createElement('style');
+      style.innerHTML = 'input, select, textarea { font-size: 16px !important; }';
+      document.head.appendChild(style);
+    })();
+    """
+    let viewportScript = WKUserScript(
+      source: viewportScriptSource,
+      injectionTime: .atDocumentEnd,
+      forMainFrameOnly: true
+    )
+    configuration.userContentController.addUserScript(viewportScript)
+
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = context.coordinator
     webView.allowsBackForwardNavigationGestures = true
+    webView.scrollView.zoomScale = 1.0
+    webView.scrollView.minimumZoomScale = 1.0
+    webView.scrollView.maximumZoomScale = 1.0
+    webView.scrollView.bounces = true
+    webView.isOpaque = false
+    webView.backgroundColor = .systemBackground
 
     // Google refuses OAuth in an embedded web view and answers with
     // "this browser or app may not be secure", which is what a synthetic
@@ -937,6 +968,8 @@ private struct CloudSignInWebView: UIViewRepresentable {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+      let js = "var m = document.querySelector('meta[name=\"viewport\"]'); if (m) { m.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'; }"
+      webView.evaluateJavaScript(js, completionHandler: nil)
       Task { @MainActor in
         await CloudAPI.syncCookiesFromWebView()
       }

@@ -131,6 +131,17 @@ enum HIDKeyCode: UInt8 {
   case downArrow = 0x51
   case upArrow = 0x52
   case numLock = 0x53
+  case leftControl = 0xE0
+  case leftShift = 0xE1
+  case leftAlt = 0xE2
+  case leftMeta = 0xE3
+  case rightControl = 0xE4
+  case rightShift = 0xE5
+  case rightAlt = 0xE6
+  case rightMeta = 0xE7
+
+  static let leftCtrl: HIDKeyCode = .leftControl
+  static let rightCtrl: HIDKeyCode = .rightControl
 
   /// Maps a typed character to the key and modifier that produce it on a US layout.
   /// Characters outside that layout return a nil key and are skipped by callers.
@@ -171,83 +182,201 @@ enum HIDKeyCode: UInt8 {
 import GameController
 import Foundation
 
+public enum GamepadDpadMode: String, CaseIterable, Identifiable {
+  case wasd = "WASD"
+  case arrows = "Arrows"
+
+  public var id: String { rawValue }
+}
+
+public protocol HIDDataSender: AnyObject {
+  func sendHIDData(_ data: Data, reliable: Bool)
+}
+
+extension HIDDataSender {
+  public func sendHIDData(_ data: Data) {
+    sendHIDData(data, reliable: true)
+  }
+}
+
 @MainActor
 class GameControllerService: ObservableObject {
-    static let shared = GameControllerService()
-    
-    @Published var isVirtualControllerConnected = false
-    private var virtualController: GCVirtualController?
-    private weak var manager: WebRTCManager?
-    
-    func connectVirtualController(manager: WebRTCManager) {
-        self.manager = manager
-        guard virtualController == nil else { return }
-        
-        let config = GCVirtualController.Configuration()
-        config.elements = [
-            GCInputButtonA, GCInputButtonB,
-            GCInputButtonX, GCInputButtonY,
-            GCInputDirectionPad
-        ]
-        
-        let controller = GCVirtualController(configuration: config)
-        self.virtualController = controller
-        
-        controller.connect()
-        isVirtualControllerConnected = true
-        
-        // Listen for controller connections to map inputs
-        NotificationCenter.default.addObserver(self, selector: #selector(controllerDidConnect(_:)), name: .GCControllerDidConnect, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(controllerDidDisconnect(_:)), name: .GCControllerDidDisconnect, object: nil)
+  static let shared = GameControllerService()
+
+  @Published var isVirtualGamepadVisible = false
+  @Published var connectedControllerName: String? = nil
+  @Published var dpadMode: GamepadDpadMode = .wasd
+
+  var isVirtualControllerConnected: Bool {
+    isVirtualGamepadVisible
+  }
+
+  private weak var manager: (any HIDDataSender)?
+  private var activePressedKeys: Set<HIDKeyCode> = []
+  private var isObservingControllers = false
+
+  func setManager(_ manager: any HIDDataSender) {
+    self.manager = manager
+    startListeningForPhysicalControllers()
+  }
+
+  func connectVirtualController(manager: any HIDDataSender) {
+    self.manager = manager
+    isVirtualGamepadVisible = true
+    startListeningForPhysicalControllers()
+  }
+
+  func disconnectVirtualController() {
+    isVirtualGamepadVisible = false
+    releaseAllKeys()
+  }
+
+  func hideVirtualGamepad() {
+    disconnectVirtualController()
+  }
+
+  func toggleVirtualGamepad(manager: any HIDDataSender) {
+    self.manager = manager
+    isVirtualGamepadVisible.toggle()
+    startListeningForPhysicalControllers()
+    if !isVirtualGamepadVisible {
+      releaseAllKeys()
     }
-    
-    func disconnectVirtualController() {
-        virtualController?.disconnect()
-        virtualController = nil
-        isVirtualControllerConnected = false
-        NotificationCenter.default.removeObserver(self)
+  }
+
+  func sendKey(_ key: HIDKeyCode, pressed: Bool) {
+    guard let manager = manager else { return }
+    if pressed {
+      activePressedKeys.insert(key)
+    } else {
+      activePressedKeys.remove(key)
     }
-    
-    @objc private func controllerDidConnect(_ notification: Notification) {
-        guard let controller = notification.object as? GCController else { return }
-        guard let gamepad = controller.extendedGamepad else { return }
-        
-        gamepad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.space, pressed: pressed)
-        }
-        gamepad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.escape, pressed: pressed)
-        }
-        gamepad.buttonX.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.enter, pressed: pressed)
-        }
-        gamepad.buttonY.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.backspace, pressed: pressed)
-        }
-        
-        gamepad.dpad.up.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.upArrow, pressed: pressed)
-        }
-        gamepad.dpad.down.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.downArrow, pressed: pressed)
-        }
-        gamepad.dpad.left.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.leftArrow, pressed: pressed)
-        }
-        gamepad.dpad.right.valueChangedHandler = { [weak self] _, _, pressed in
-            self?.sendKey(.rightArrow, pressed: pressed)
-        }
+    manager.sendHIDData(HIDService.keypressReport(key: key, pressed: pressed))
+  }
+
+  func pulseKey(_ key: HIDKeyCode, durationMs: UInt64 = 60) {
+    sendKey(key, pressed: true)
+    Task {
+      try? await Task.sleep(nanoseconds: durationMs * 1_000_000)
+      sendKey(key, pressed: false)
     }
-    
-    @objc private func controllerDidDisconnect(_ notification: Notification) {
-        // Handle disconnect if needed
+  }
+
+  func sendDirection(up: Bool, down: Bool, left: Bool, right: Bool) {
+    switch dpadMode {
+    case .wasd:
+      sendKey(.w, pressed: up)
+      sendKey(.s, pressed: down)
+      sendKey(.a, pressed: left)
+      sendKey(.d, pressed: right)
+    case .arrows:
+      sendKey(.upArrow, pressed: up)
+      sendKey(.downArrow, pressed: down)
+      sendKey(.leftArrow, pressed: left)
+      sendKey(.rightArrow, pressed: right)
     }
-    
-    private func sendKey(_ key: HIDKeyCode, pressed: Bool) {
-        guard let manager = manager else { return }
-        // We can send press/release directly instead of full keyboardReport if firmware supports it,
-        // Wait, KeyboardSender sends keyboardReport.
-        // Actually, HIDService has keypressReport(key:pressed:)! Let's check.
-        manager.sendHIDData(HIDService.keypressReport(key: key, pressed: pressed))
+  }
+
+  func releaseAllKeys() {
+    guard let manager = manager else { return }
+    for key in activePressedKeys {
+      manager.sendHIDData(HIDService.keypressReport(key: key, pressed: false))
     }
+    activePressedKeys.removeAll()
+  }
+
+  func startListeningForPhysicalControllers() {
+    guard !isObservingControllers else { return }
+    isObservingControllers = true
+
+    NotificationCenter.default.addObserver(self, selector: #selector(controllerDidConnect(_:)), name: .GCControllerDidConnect, object: nil)
+    NotificationCenter.default.addObserver(self, selector: #selector(controllerDidDisconnect(_:)), name: .GCControllerDidDisconnect, object: nil)
+
+    if let first = GCController.controllers().first {
+      configureController(first)
+    }
+  }
+
+  @objc private func controllerDidConnect(_ notification: Notification) {
+    guard let controller = notification.object as? GCController else { return }
+    configureController(controller)
+  }
+
+  @objc private func controllerDidDisconnect(_ notification: Notification) {
+    if GCController.controllers().isEmpty {
+      connectedControllerName = nil
+      releaseAllKeys()
+    }
+  }
+
+  private func configureController(_ controller: GCController) {
+    connectedControllerName = controller.vendorName ?? "Gamepad"
+    guard let gamepad = controller.extendedGamepad else { return }
+
+    // Action buttons
+    gamepad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.space, pressed: pressed)
+    }
+    gamepad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.escape, pressed: pressed)
+    }
+    gamepad.buttonX.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.e, pressed: pressed)
+    }
+    gamepad.buttonY.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.tab, pressed: pressed)
+    }
+
+    // Bumpers and triggers
+    gamepad.leftShoulder.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.leftShift, pressed: pressed)
+    }
+    gamepad.rightShoulder.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.leftCtrl, pressed: pressed)
+    }
+    gamepad.leftTrigger.valueChangedHandler = { [weak self] _, value, _ in
+      self?.sendKey(.leftAlt, pressed: value > 0.3)
+    }
+    gamepad.rightTrigger.valueChangedHandler = { [weak self] _, value, _ in
+      self?.sendKey(.space, pressed: value > 0.3)
+    }
+
+    // D-Pad
+    gamepad.dpad.up.valueChangedHandler = { [weak self] _, _, pressed in
+      guard let self = self else { return }
+      self.sendKey(self.dpadMode == .wasd ? .w : .upArrow, pressed: pressed)
+    }
+    gamepad.dpad.down.valueChangedHandler = { [weak self] _, _, pressed in
+      guard let self = self else { return }
+      self.sendKey(self.dpadMode == .wasd ? .s : .downArrow, pressed: pressed)
+    }
+    gamepad.dpad.left.valueChangedHandler = { [weak self] _, _, pressed in
+      guard let self = self else { return }
+      self.sendKey(self.dpadMode == .wasd ? .a : .leftArrow, pressed: pressed)
+    }
+    gamepad.dpad.right.valueChangedHandler = { [weak self] _, _, pressed in
+      guard let self = self else { return }
+      self.sendKey(self.dpadMode == .wasd ? .d : .rightArrow, pressed: pressed)
+    }
+
+    // Left analog stick
+    gamepad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in
+      guard let self = self else { return }
+      let threshold: Float = 0.35
+      self.sendDirection(
+        up: y > threshold,
+        down: y < -threshold,
+        left: x < -threshold,
+        right: x > threshold
+      )
+    }
+
+    // Menu and options
+    gamepad.buttonMenu.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.escape, pressed: pressed)
+    }
+    gamepad.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in
+      self?.sendKey(.tab, pressed: pressed)
+    }
+  }
 }

@@ -31,6 +31,7 @@ struct KVMSessionView: View {
   @State private var activePanel: SessionPanel?
   @State private var showDisconnectAlert = false
   @State private var controlsVisible = true
+  @State private var controlsExplicitlyHidden = false
   @State private var isPanZoomMode = false
   @State private var orientationLocked = false
   @State private var showHint = false
@@ -47,6 +48,7 @@ struct KVMSessionView: View {
         .onTapGesture {
           if !controlsVisible {
             withAnimation(.smooth(duration: 0.25)) {
+              controlsExplicitlyHidden = false
               revealControls()
             }
           }
@@ -70,6 +72,13 @@ struct KVMSessionView: View {
           .environment(\.colorScheme, .dark)
           .tint(theme.controlTint(for: .dark))
           .transition(.opacity)
+      } else if !gameController.isVirtualGamepadVisible {
+        unhideButton
+      }
+
+      if gameController.isVirtualGamepadVisible {
+        VirtualGamepadOverlay(session: session)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
       }
 
       if showHint && session.isConnected {
@@ -130,7 +139,7 @@ struct KVMSessionView: View {
         session: session,
         preferences: session.preferences,
         isPanZoomMode: $isPanZoomMode,
-        onInteraction: revealControls
+        onInteraction: handleUserInteraction
       )
       .overlay(alignment: .center) {
         if let message = session.manager.videoState.errorMessage {
@@ -148,7 +157,7 @@ struct KVMSessionView: View {
         }
       }
       .contentShape(Rectangle())
-      .onTapGesture { revealControls() }
+      .onTapGesture { handleUserInteraction() }
     }
   }
 
@@ -315,31 +324,29 @@ struct KVMSessionView: View {
         systemImage: "eye.slash",
         label: "Hide Controls",
         caption: "Hide",
-        isActive: false
+        isActive: false,
+        autoReveal: false
       ) {
-        withAnimation(.bouncy) { controlsVisible = false }
+        hideControlsTask?.cancel()
+        withAnimation(.bouncy) {
+          controlsExplicitlyHidden = true
+          controlsVisible = false
+        }
       }
 
-
       railButton(
-        systemImage: gameController.isVirtualControllerConnected ? "gamecontroller.fill" : "gamecontroller",
-        label: gameController.isVirtualControllerConnected ? "Hide Game Controller" : "Show Game Controller",
+        systemImage: gameController.isVirtualGamepadVisible ? "gamecontroller.fill" : "gamecontroller",
+        label: gameController.isVirtualGamepadVisible ? "Hide Gamepad" : "Show Gamepad",
         caption: "Gamepad",
-        isActive: gameController.isVirtualControllerConnected
+        isActive: gameController.isVirtualGamepadVisible
       ) {
         withAnimation(.bouncy) {
-          if gameController.isVirtualControllerConnected {
-            gameController.disconnectVirtualController()
-          } else {
-            gameController.connectVirtualController(manager: session.manager)
-          }
+          gameController.toggleVirtualGamepad(manager: session.manager)
         }
       }
 
       railButton(
         systemImage: "keyboard",
-
-
         label: "Keyboard",
         caption: "Keys",
         isActive: activePanel == .keyboard
@@ -358,11 +365,14 @@ struct KVMSessionView: View {
     label: String,
     caption: String,
     isActive: Bool,
+    autoReveal: Bool = true,
     action: @escaping () -> Void
   ) -> some View {
     Button {
       action()
-      revealControls()
+      if autoReveal {
+        revealControls()
+      }
     } label: {
       VStack(spacing: 3) {
         Image(systemName: systemImage)
@@ -686,6 +696,40 @@ struct KVMSessionView: View {
     )
   }
 
+  private func handleUserInteraction() {
+    guard !controlsExplicitlyHidden else { return }
+    revealControls()
+  }
+
+  private var unhideButton: some View {
+    VStack {
+      HStack {
+        Spacer()
+        Button {
+          withAnimation(.bouncy) {
+            controlsExplicitlyHidden = false
+            revealControls()
+          }
+        } label: {
+          HStack(spacing: 6) {
+            Image(systemName: "slider.horizontal.3")
+              .font(.system(size: 13, weight: .semibold))
+            Text("Controls")
+              .font(.system(size: 12, weight: .medium))
+          }
+          .foregroundStyle(.white.opacity(0.92))
+          .padding(.horizontal, 14)
+          .padding(.vertical, 8)
+          .floatingGlass(in: Capsule())
+        }
+        .padding(.trailing, 16)
+        .padding(.top, 54)
+      }
+      Spacer()
+    }
+    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+  }
+
   private func revealControls() {
     hideControlsTask?.cancel()
     if !controlsVisible { controlsVisible = true }
@@ -693,7 +737,7 @@ struct KVMSessionView: View {
       try? await Task.sleep(for: .seconds(4))
       guard !Task.isCancelled else { return }
       await MainActor.run {
-        guard activePanel == nil, session.isConnected else { return }
+        guard activePanel == nil, session.isConnected, !gameController.isVirtualGamepadVisible else { return }
         controlsVisible = false
       }
     }
@@ -768,5 +812,294 @@ struct TerminalView: View {
     guard !command.isEmpty else { return }
     session.manager.sendToTerminal(command + "\n")
     command = ""
+  }
+}
+
+// MARK: - Virtual Gamepad Overlay
+
+struct VirtualGamepadOverlay: View {
+  let session: KVMSession
+  @ObservedObject private var gameController = GameControllerService.shared
+  @Environment(\.theme) private var theme
+
+  var body: some View {
+    VStack(spacing: 0) {
+      topShoulderBar
+
+      Spacer()
+
+      HStack(alignment: .bottom) {
+        leftDpadCluster
+        Spacer()
+        rightActionCluster
+      }
+      .padding(.horizontal, 24)
+      .padding(.bottom, 24)
+    }
+    .background(Color.clear)
+    .ignoresSafeArea(edges: .bottom)
+  }
+
+  private var topShoulderBar: some View {
+    HStack(spacing: 12) {
+      // Left bumpers / triggers
+      HStack(spacing: 6) {
+        VirtualTriggerButton(key: .leftShift, label: "LB", hint: "Shift", color: .cyan)
+        VirtualTriggerButton(key: .leftAlt, label: "LT", hint: "Alt", color: .indigo)
+      }
+
+      Spacer()
+
+      // Center controls: mode switcher, select & start
+      HStack(spacing: 8) {
+        Button {
+          withAnimation(.bouncy) {
+            gameController.dpadMode = (gameController.dpadMode == .wasd ? .arrows : .wasd)
+          }
+        } label: {
+          HStack(spacing: 4) {
+            Image(systemName: "arrow.triangle.swap")
+              .font(.system(size: 11, weight: .bold))
+            Text(gameController.dpadMode.rawValue)
+              .font(.system(size: 11, weight: .bold, design: .rounded))
+          }
+          .padding(.horizontal, 8)
+          .padding(.vertical, 5)
+          .background(Color.white.opacity(0.18), in: Capsule())
+          .foregroundStyle(.white)
+        }
+
+        VirtualPillButton(key: .tab, label: "SELECT")
+        VirtualPillButton(key: .enter, label: "START")
+      }
+
+      Spacer()
+
+      // Right bumpers / triggers & close button
+      HStack(spacing: 6) {
+        VirtualTriggerButton(key: .space, label: "RT", hint: "Space", color: .orange)
+        VirtualTriggerButton(key: .leftCtrl, label: "RB", hint: "Ctrl", color: .purple)
+
+        Button {
+          withAnimation(.bouncy) {
+            gameController.hideVirtualGamepad()
+          }
+        } label: {
+          Image(systemName: "xmark")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(width: 30, height: 30)
+            .background(Color.white.opacity(0.16), in: Circle())
+        }
+      }
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 8)
+    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    .padding(.horizontal, 16)
+    .padding(.top, 10)
+  }
+
+  private var leftDpadCluster: some View {
+    VStack(spacing: 6) {
+      VirtualDirectionButton(
+        key: gameController.dpadMode == .wasd ? .w : .upArrow,
+        systemImage: "chevron.up",
+        label: gameController.dpadMode == .wasd ? "W" : "Up"
+      )
+
+      HStack(spacing: 16) {
+        VirtualDirectionButton(
+          key: gameController.dpadMode == .wasd ? .a : .leftArrow,
+          systemImage: "chevron.left",
+          label: gameController.dpadMode == .wasd ? "A" : "Left"
+        )
+
+        Circle()
+          .fill(Color.white.opacity(0.12))
+          .frame(width: 24, height: 24)
+
+        VirtualDirectionButton(
+          key: gameController.dpadMode == .wasd ? .d : .rightArrow,
+          systemImage: "chevron.right",
+          label: gameController.dpadMode == .wasd ? "D" : "Right"
+        )
+      }
+
+      VirtualDirectionButton(
+        key: gameController.dpadMode == .wasd ? .s : .downArrow,
+        systemImage: "chevron.down",
+        label: gameController.dpadMode == .wasd ? "S" : "Down"
+      )
+    }
+    .padding(14)
+    .background(.ultraThinMaterial, in: Circle())
+    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+  }
+
+  private var rightActionCluster: some View {
+    VStack(spacing: 6) {
+      VirtualActionButton(key: .tab, label: "Y", subtext: "Tab", color: .yellow)
+
+      HStack(spacing: 18) {
+        VirtualActionButton(key: .e, label: "X", subtext: "E", color: .blue)
+        VirtualActionButton(key: .escape, label: "B", subtext: "Esc", color: .red)
+      }
+
+      VirtualActionButton(key: .space, label: "A", subtext: "Space", color: .green)
+    }
+    .padding(14)
+    .background(.ultraThinMaterial, in: Circle())
+    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+  }
+}
+
+struct VirtualDirectionButton: View {
+  let key: HIDKeyCode
+  let systemImage: String
+  let label: String
+  @State private var isPressed = false
+  @ObservedObject private var gameController = GameControllerService.shared
+
+  var body: some View {
+    Image(systemName: systemImage)
+      .font(.system(size: 19, weight: .bold))
+      .foregroundStyle(isPressed ? Color.white : Color.white.opacity(0.9))
+      .frame(width: 48, height: 48)
+      .background(isPressed ? Color.white.opacity(0.35) : Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .scaleEffect(isPressed ? 0.9 : 1.0)
+      .animation(.spring(response: 0.15, dampingFraction: 0.7), value: isPressed)
+      .simultaneousGesture(
+        DragGesture(minimumDistance: 0)
+          .onChanged { _ in
+            if !isPressed {
+              isPressed = true
+              UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+              gameController.sendKey(key, pressed: true)
+            }
+          }
+          .onEnded { _ in
+            if isPressed {
+              isPressed = false
+              gameController.sendKey(key, pressed: false)
+            }
+          }
+      )
+  }
+}
+
+struct VirtualActionButton: View {
+  let key: HIDKeyCode
+  let label: String
+  let subtext: String
+  let color: Color
+  @State private var isPressed = false
+  @ObservedObject private var gameController = GameControllerService.shared
+
+  var body: some View {
+    VStack(spacing: 1) {
+      Text(label)
+        .font(.system(size: 19, weight: .heavy, design: .rounded))
+      Text(subtext)
+        .font(.system(size: 8, weight: .semibold, design: .rounded))
+        .opacity(0.7)
+    }
+    .foregroundStyle(isPressed ? color : Color.white)
+    .frame(width: 48, height: 48)
+    .background(isPressed ? color.opacity(0.35) : Color.white.opacity(0.14), in: Circle())
+    .overlay(Circle().stroke(isPressed ? color : Color.white.opacity(0.25), lineWidth: 1.5))
+    .scaleEffect(isPressed ? 0.88 : 1.0)
+    .animation(.spring(response: 0.15, dampingFraction: 0.7), value: isPressed)
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 0)
+        .onChanged { _ in
+          if !isPressed {
+            isPressed = true
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            gameController.sendKey(key, pressed: true)
+          }
+        }
+        .onEnded { _ in
+          if isPressed {
+            isPressed = false
+            gameController.sendKey(key, pressed: false)
+          }
+        }
+    )
+  }
+}
+
+struct VirtualTriggerButton: View {
+  let key: HIDKeyCode
+  let label: String
+  let hint: String
+  let color: Color
+  @State private var isPressed = false
+  @ObservedObject private var gameController = GameControllerService.shared
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Text(label)
+        .font(.system(size: 11, weight: .bold, design: .rounded))
+      Text(hint)
+        .font(.system(size: 9, weight: .medium))
+        .opacity(0.65)
+    }
+    .foregroundStyle(isPressed ? color : Color.white)
+    .padding(.horizontal, 9)
+    .padding(.vertical, 7)
+    .background(isPressed ? color.opacity(0.3) : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .scaleEffect(isPressed ? 0.92 : 1.0)
+    .animation(.spring(response: 0.15, dampingFraction: 0.7), value: isPressed)
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 0)
+        .onChanged { _ in
+          if !isPressed {
+            isPressed = true
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            gameController.sendKey(key, pressed: true)
+          }
+        }
+        .onEnded { _ in
+          if isPressed {
+            isPressed = false
+            gameController.sendKey(key, pressed: false)
+          }
+        }
+    )
+  }
+}
+
+struct VirtualPillButton: View {
+  let key: HIDKeyCode
+  let label: String
+  @State private var isPressed = false
+  @ObservedObject private var gameController = GameControllerService.shared
+
+  var body: some View {
+    Text(label)
+      .font(.system(size: 10, weight: .bold, design: .rounded))
+      .foregroundStyle(isPressed ? Color.accentColor : Color.white.opacity(0.9))
+      .padding(.horizontal, 9)
+      .padding(.vertical, 6)
+      .background(isPressed ? Color.white.opacity(0.3) : Color.white.opacity(0.12), in: Capsule())
+      .scaleEffect(isPressed ? 0.92 : 1.0)
+      .animation(.spring(response: 0.15, dampingFraction: 0.7), value: isPressed)
+      .simultaneousGesture(
+        DragGesture(minimumDistance: 0)
+          .onChanged { _ in
+            if !isPressed {
+              isPressed = true
+              UIImpactFeedbackGenerator(style: .light).impactOccurred()
+              gameController.sendKey(key, pressed: true)
+            }
+          }
+          .onEnded { _ in
+            if isPressed {
+              isPressed = false
+              gameController.sendKey(key, pressed: false)
+            }
+          }
+      )
   }
 }

@@ -113,6 +113,8 @@ final class KVMScreenView: UIView {
   private var twoFingerTap: UITapGestureRecognizer!
   private var twoFingerPan: UIPanGestureRecognizer!
   private var pinch: UIPinchGestureRecognizer!
+  private var twoFingerDoubleTap: UITapGestureRecognizer!
+  private var panZoomDoubleTap: UITapGestureRecognizer!
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -276,6 +278,17 @@ final class KVMScreenView: UIView {
     twoFingerTap.numberOfTouchesRequired = 2
     addGestureRecognizer(twoFingerTap)
 
+    twoFingerDoubleTap = UITapGestureRecognizer(target: self, action: #selector(handleResetZoom))
+    twoFingerDoubleTap.numberOfTapsRequired = 2
+    twoFingerDoubleTap.numberOfTouchesRequired = 2
+    addGestureRecognizer(twoFingerDoubleTap)
+
+    panZoomDoubleTap = UITapGestureRecognizer(target: self, action: #selector(handleResetZoom))
+    panZoomDoubleTap.numberOfTapsRequired = 2
+    panZoomDoubleTap.numberOfTouchesRequired = 1
+    panZoomDoubleTap.isEnabled = false
+    addGestureRecognizer(panZoomDoubleTap)
+
     twoFingerPan = UIPanGestureRecognizer(target: self, action: #selector(handleTwoFingerPan))
     twoFingerPan.minimumNumberOfTouches = 2
     twoFingerPan.maximumNumberOfTouches = 2
@@ -284,6 +297,7 @@ final class KVMScreenView: UIView {
     pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch))
     addGestureRecognizer(pinch)
 
+    twoFingerTap.require(toFail: twoFingerDoubleTap)
     twoFingerPan.require(toFail: twoFingerTap)
   }
 
@@ -293,6 +307,13 @@ final class KVMScreenView: UIView {
     primaryTouch.isEnabled = !isPanZoomMode
     twoFingerTap.isEnabled = !isPanZoomMode
     twoFingerPan.isEnabled = !isPanZoomMode
+    panZoomDoubleTap.isEnabled = isPanZoomMode
+  }
+
+  @objc private func handleResetZoom() {
+    onInteraction?()
+    resetFraming()
+    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
   }
 
   @objc private func handleTwoFingerTap(_ gesture: UITapGestureRecognizer) {
