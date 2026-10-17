@@ -7,6 +7,7 @@ struct KVMVideoView: UIViewRepresentable {
   let session: KVMSession
   let preferences: ViewerPreferences
   @Binding var isPanZoomMode: Bool
+  var isGamepadActive: Bool = false
   var onInteraction: () -> Void
 
   func makeUIView(context: Context) -> KVMScreenView {
@@ -14,6 +15,7 @@ struct KVMVideoView: UIViewRepresentable {
     view.backgroundColor = .black
     view.onInteraction = onInteraction
     view.input = session.manager
+    view.isGamepadActive = isGamepadActive
     return view
   }
 
@@ -21,6 +23,7 @@ struct KVMVideoView: UIViewRepresentable {
     uiView.onInteraction = onInteraction
     uiView.input = session.manager
     uiView.isPanZoomMode = isPanZoomMode
+    uiView.isGamepadActive = isGamepadActive
     uiView.pointerMode = preferences.pointerMode
     uiView.apply(rotation: preferences.rotation, fitMode: preferences.fitMode)
     uiView.attach(track: session.manager.videoTrack)
@@ -41,9 +44,10 @@ struct KVMVideoView: UIViewRepresentable {
 /// The renderer is laid out at the remote screen's own aspect ratio and then turned
 /// with a transform, so `ScreenLayout` can map any touch straight back through the
 /// same rotation.
-final class KVMScreenView: UIView {
+final class KVMScreenView: UIView, UIGestureRecognizerDelegate {
   var onInteraction: (() -> Void)?
   weak var input: WebRTCManager?
+  var isGamepadActive = false
 
   var isPanZoomMode = false {
     didSet { guard isPanZoomMode != oldValue else { return }; updateGestureAvailability() }
@@ -271,6 +275,7 @@ final class KVMScreenView: UIView {
     primaryTouch = UILongPressGestureRecognizer(target: self, action: #selector(handlePrimaryTouch))
     primaryTouch.minimumPressDuration = 0
     primaryTouch.numberOfTouchesRequired = 1
+    primaryTouch.delegate = self
     addGestureRecognizer(primaryTouch)
 
     twoFingerTap = UITapGestureRecognizer(target: self, action: #selector(handleTwoFingerTap))
@@ -301,6 +306,26 @@ final class KVMScreenView: UIView {
     twoFingerPan.require(toFail: twoFingerTap)
   }
 
+  override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    if isGamepadActive && gestureRecognizer == primaryTouch {
+      let point = gestureRecognizer.location(in: self)
+      let w = bounds.width
+      let h = bounds.height
+      guard w > 0, h > 0 else { return true }
+      let isLandscape = w > h
+      if isLandscape {
+        if point.x < w * 0.44 || point.x > w * 0.56 || point.y < 90 {
+          return false
+        }
+      } else {
+        if point.y > h * 0.45 || point.y < 80 {
+          return false
+        }
+      }
+    }
+    return true
+  }
+
   private func updateGestureAvailability() {
     // In pan-and-zoom mode the same drags reframe the picture instead of
     // reaching the remote computer.
@@ -327,8 +352,26 @@ final class KVMScreenView: UIView {
   /// promote to a held click if the touch stays roughly put past
   /// `clickEngageDelay`, and treat a quick release as a plain click.
   @objc private func handlePrimaryTouch(_ gesture: UILongPressGestureRecognizer) {
-    onInteraction?()
     let point = gesture.location(in: self)
+
+    if isGamepadActive {
+      let w = bounds.width
+      let h = bounds.height
+      if w > 0, h > 0 {
+        let isLandscape = w > h
+        if isLandscape {
+          if point.x < w * 0.44 || point.x > w * 0.56 || point.y < 90 {
+            return
+          }
+        } else {
+          if point.y > h * 0.45 || point.y < 80 {
+            return
+          }
+        }
+      }
+    }
+
+    onInteraction?()
 
     if isPanZoomMode {
       switch gesture.state {

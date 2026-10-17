@@ -371,6 +371,17 @@ class GameControllerService: ObservableObject {
       )
     }
 
+    // Right analog stick -> Mouse Look!
+    gamepad.rightThumbstick.valueChangedHandler = { [weak self] _, x, y in
+      guard let self = self else { return }
+      let sensitivity: Float = 14.0
+      let dx = Int8(clamping: Int(x * sensitivity))
+      let dy = Int8(clamping: Int(-y * sensitivity))
+      if dx != 0 || dy != 0 {
+        self.sendRelativeMouse(dx: dx, dy: dy)
+      }
+    }
+
     // Menu and options
     gamepad.buttonMenu.valueChangedHandler = { [weak self] _, _, pressed in
       self?.sendKey(.escape, pressed: pressed)
@@ -378,5 +389,16 @@ class GameControllerService: ObservableObject {
     gamepad.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in
       self?.sendKey(.tab, pressed: pressed)
     }
+  }
+
+  func sendMouseClick(button: HIDService.MouseButton, pressed: Bool) {
+    guard let manager = manager else { return }
+    let buttons = pressed ? button : []
+    manager.sendHIDData(HIDService.mouseReport(dx: 0, dy: 0, buttons: buttons), reliable: true)
+  }
+
+  func sendRelativeMouse(dx: Int8, dy: Int8, buttons: HIDService.MouseButton = []) {
+    guard let manager = manager else { return }
+    manager.sendHIDData(HIDService.mouseReport(dx: dx, dy: dy, buttons: buttons), reliable: !buttons.isEmpty)
   }
 }

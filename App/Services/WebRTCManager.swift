@@ -831,3 +831,8 @@ extension WebRTCManager: RTCDataChannelDelegate {
     }
   }
 }
+
+// MARK: - HIDDataSender
+
+extension WebRTCManager: HIDDataSender {}
+

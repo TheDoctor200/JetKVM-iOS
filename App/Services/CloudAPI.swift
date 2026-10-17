@@ -46,13 +46,13 @@ final class CloudAPI: @unchecked Sendable {
 
   static func restoreCookies() {
     guard let data = UserDefaults.standard.data(forKey: "jetkvm_session_cookies") else { return }
-    let allowedClasses: [AnyClass] = [NSArray.self, NSDictionary.self, NSString.self, NSNumber.self, NSDate.self, HTTPCookie.self]
-    if let cookies = (try? NSKeyedUnarchiver.unarchivedObject(ofClasses: allowedClasses, from: data)) as? [HTTPCookie] {
+    let cookies: [HTTPCookie]? = {
+      guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
+      unarchiver.requiresSecureCoding = false
+      return unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? [HTTPCookie]
+    }()
+    if let cookies {
       for cookie in cookies {
-        HTTPCookieStorage.shared.setCookie(cookie)
-      }
-    } else if let unarchived = (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(data)) as? [HTTPCookie] {
-      for cookie in unarchived {
         HTTPCookieStorage.shared.setCookie(cookie)
       }
     }
