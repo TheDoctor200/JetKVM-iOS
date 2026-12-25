@@ -33,6 +33,7 @@ struct AppSettingsView: View {
           heroCard
           appearanceSection
           themeSection
+          AppIconPicker(theme: theme, colorScheme: effectiveScheme, tint: tint)
           librarySection
           performanceSection
           widgetsSection

@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white" alt="Swift 5">
   <img src="https://img.shields.io/badge/UI-SwiftUI-60A5FA" alt="SwiftUI">
   <img src="https://img.shields.io/badge/transport-WebRTC-172554" alt="WebRTC">
+  <a href="https://github.com/TheDoctor200/JetKVM-iOS/releases"><img src="https://img.shields.io/github/v/release/TheDoctor200/JetKVM-iOS?include_prereleases&label=release&color=60A5FA" alt="Latest release"></a>
 </p>
 
 # JetKVM for iPhone
@@ -14,6 +15,8 @@
 A native iPhone and iPad client for [JetKVM](https://jetkvm.com) devices. See the screen of any computer your JetKVM is plugged into, and control it with touch, a trackpad, or a keyboard. It works on your local network, through JetKVM Cloud, or over Tailscale.
 
 > This is an unofficial, independent app. It isn't made by or affiliated with JetKVM.
+
+**[Download the latest build](https://github.com/TheDoctor200/JetKVM-iOS/releases)** · [Build it yourself](#building)
 
 <table>
   <tr>
@@ -23,7 +26,7 @@ A native iPhone and iPad client for [JetKVM](https://jetkvm.com) devices. See th
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/library-dark.png" alt="Device library in dark mode" width="260"><br><sub><b>Dark mode</b></sub></td>
-    <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with themes and library layout" width="260"><br><sub><b>Themes & layout</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with themes and library layout" width="260"><br><sub><b>Themes, icons & layout</b></sub></td>
     <td align="center"><img src="docs/screenshots/settings-dark.png" alt="Settings in dark mode" width="260"><br><sub><b>Settings, dark</b></sub></td>
   </tr>
 </table>
@@ -42,6 +45,11 @@ A native iPhone and iPad client for [JetKVM](https://jetkvm.com) devices. See th
 - **Touch Prediction** sends the pointer about one frame ahead of your finger, using iOS's own touch prediction.
 - **120 Hz input while touching** on ProMotion displays, plus optional *Instant Trackpad Clicks*.
 
+### Connecting
+- **Sign in right in the session.** When a JetKVM needs a password, or your saved one stops working, a sign-in card appears instead of a failed connection. It supports Password AutoFill and saves to the Keychain only after the device accepts the password.
+- **A connecting screen that shows progress.** The device's last screen comes into focus as each step completes: your iPhone, then the JetKVM, then the computer.
+- **Reconnects on its own** after a dropped link, and pauses when a password is needed instead of retrying over and over.
+
 ### Library
 - **Snapshots or icon list.** See each machine's screen from its last session, or keep compact rows.
 - **Favorites, sorting, search**, and an online/offline status for every device.
@@ -52,13 +60,24 @@ A native iPhone and iPad client for [JetKVM](https://jetkvm.com) devices. See th
 - **Live Activity** on the Lock Screen and in the Dynamic Island shows session time, latency and video quality, with Resume and End buttons.
 - **Home Screen widgets** for one device or all of them.
 - **Siri and Shortcuts:** "Connect to *Studio Mac* with JetKVM".
+
+### Make it yours
+- **Four app icons**, including a true **Liquid Glass** icon made in Icon Composer. All of them adapt to dark and tinted Home Screens.
 - **11 color themes**, plus light and dark appearance.
+
+<p align="center">
+  <img src="docs/app-icons.png" alt="The four app icons: Classic, Liquid Glass, Midnight and Daylight" width="100%">
+</p>
 
 ## Requirements
 
 - iPhone or iPad running iOS 17 or later
 - A [JetKVM](https://jetkvm.com) device
 - Xcode 26 or later to build (the app uses iOS 26 APIs where available)
+
+## Installing a release
+
+Each [release](https://github.com/TheDoctor200/JetKVM-iOS/releases) includes an **unsigned** `.ipa`. Install it with a sideloading tool that signs apps with your own Apple ID or certificate, such as AltStore, SideStore or Sideloadly. A `.app.zip` of the same build and SHA-256 checksums are attached too.
 
 ## Building
 
@@ -77,6 +96,7 @@ Choose the **JetKVM** scheme, set your own team under *Signing & Capabilities* f
 | Folder | Contents |
 | --- | --- |
 | `App/` | The SwiftUI app: views, models, WebRTC, HID and JSON-RPC services, App Intents |
+| `App/Icons/` | The alternate app icons, as Icon Composer files |
 | `Widget Extension/` | Home Screen widgets and the Live Activity |
 | `Shared/` | Code that both the app and the extension use (activity attributes, App Group, snapshots) |
 | `Tests/` | A Swift package of unit tests for the protocol, trackpad dynamics, pointer pacing and more |
@@ -93,4 +113,4 @@ swift test
 - [JetKVM](https://github.com/jetkvm/kvm) for the open-source device firmware and protocol
 - [stasel/WebRTC](https://github.com/stasel/WebRTC) for the WebRTC binaries
 
-*Screenshots use demo devices with generated desktop images.*
+*Screenshots use demo devices with generated desktop images. Icon renders come from Icon Composer.*

@@ -38,8 +38,10 @@
 		235C6A9830BC94B200C3572A /* UltraPerformanceMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234F4D1430BC94B200725D2B /* UltraPerformanceMonitor.swift */; };
 		236852CF30BC8E48004D6D14 /* GestureIllustration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2359C8DD30BC8E47002AFE22 /* GestureIllustration.swift */; };
 		23706DB430C5A3CE005DB001 /* NearbyDevicesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235219D030C5A3CC009877CD /* NearbyDevicesSection.swift */; };
+		2371A2BD30DF2A330003321A /* AppIconPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23706A0E30DF2A32006FC002 /* AppIconPicker.swift */; };
 		2373A46730D1C5BC006A1DA6 /* DeviceListRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23666AE830D1C5BC00E3685B /* DeviceListRow.swift */; };
 		2375684D30D57D94008359F9 /* TrackpadDynamics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236B42EB30D57D94007D76B9 /* TrackpadDynamics.swift */; };
+		2378224C30DF2A1200711B8D /* AppIcon-Glass.icon in Resources */ = {isa = PBXBuildFile; fileRef = 23771AC530DF2A120012E079 /* AppIcon-Glass.icon */; };
 		23794C4330BC8E4000254FDD /* FrameSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236DC0A830BC8E3F00F0A4C9 /* FrameSnapshotStore.swift */; };
 		2379BD6B30C46B76009BE5EB /* AppDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239C0DCB30C46B61009B9308 /* AppDeepLink.swift */; };
 		237A4EEF30BC94B300DFB7AB /* PerformanceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23686FA330BC94B300D3A753 /* PerformanceController.swift */; };
@@ -50,6 +52,7 @@
 		2384AC4D30C46B7800FDC2E3 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A337C730C46B6300746D5E /* WidgetSnapshot.swift */; };
 		238895AC30BC8E490075EFAB /* GestureGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 237C9A9530BC8E480099E005 /* GestureGuideView.swift */; };
 		239180F630C46B79000D8D8F /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A337C730C46B6300746D5E /* WidgetSnapshot.swift */; };
+		239617E030DF2A130045AB47 /* AppIcon-Midnight.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2387084F30DF2A13009B2269 /* AppIcon-Midnight.icon */; };
 		2398C4E830BC8E4100BD0C8F /* TouchFeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23865A6E30BC8E400020D577 /* TouchFeedbackView.swift */; };
 		239971C730C46B7A006A9D00 /* EndSessionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23AE181A30C46B6400D36615 /* EndSessionIntent.swift */; };
 		239A1AFF30BC90E10067E7D5 /* OrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 238EA45530BC90E0002F59F2 /* OrientationLock.swift */; };
@@ -58,6 +61,7 @@
 		23A4312B30C5A3D2001D49E6 /* KVMDeviceEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2383F3B530C5A3D000D006A7 /* KVMDeviceEntity.swift */; };
 		23A64C7B30BC8E4A00D94790 /* ScreenshotSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239A62A530BC8E4900DF7BB9 /* ScreenshotSheet.swift */; };
 		23B02BA830BC8E4200FC60EB /* HardwareKeyForwarder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A44CD730BC8E41007EF775 /* HardwareKeyForwarder.swift */; };
+		23B08D8C30DF2A1400686002 /* AppIcon-Daylight.icon in Resources */ = {isa = PBXBuildFile; fileRef = 23A3FC0A30DF2A1400B97DEA /* AppIcon-Daylight.icon */; };
 		23B5BA8630C46B7C00EE94CD /* WidgetStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23D177FC30C46B6600BF968D /* WidgetStyle.swift */; };
 		23B7307C30BDBE3500D3E7B7 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A7D35130BDBE340024AA11 /* AppPreferences.swift */; };
 		23B8AC9530BC90E200083D78 /* RotatedControlsContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23ACC6AB30BC90E10003FC15 /* RotatedControlsContainer.swift */; };
@@ -173,16 +177,20 @@
 		236BD9B330D582220049E7D4 /* PointerPacer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointerPacer.swift; sourceTree = "<group>"; };
 		236DC0A830BC8E3F00F0A4C9 /* FrameSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameSnapshotStore.swift; sourceTree = "<group>"; };
 		236EF0B730BF41CA006A0B42 /* QualityGaugeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QualityGaugeView.swift; sourceTree = "<group>"; };
+		23706A0E30DF2A32006FC002 /* AppIconPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPicker.swift; sourceTree = "<group>"; };
 		23742E0230C5A3AE00656328 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
+		23771AC530DF2A120012E079 /* AppIcon-Glass.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-Glass.icon"; sourceTree = "<group>"; };
 		237C9A9530BC8E480099E005 /* GestureGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureGuideView.swift; sourceTree = "<group>"; };
 		23803DA530BC90DF00475A7A /* ControlSpace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlSpace.swift; sourceTree = "<group>"; };
 		2383F3B530C5A3D000D006A7 /* KVMDeviceEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KVMDeviceEntity.swift; sourceTree = "<group>"; };
 		23865A6E30BC8E400020D577 /* TouchFeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchFeedbackView.swift; sourceTree = "<group>"; };
+		2387084F30DF2A13009B2269 /* AppIcon-Midnight.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-Midnight.icon"; sourceTree = "<group>"; };
 		238EA45530BC90E0002F59F2 /* OrientationLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationLock.swift; sourceTree = "<group>"; };
 		2396E52530C46B5F00EA0FF4 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		239A62A530BC8E4900DF7BB9 /* ScreenshotSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotSheet.swift; sourceTree = "<group>"; };
 		239C0DCB30C46B61009B9308 /* AppDeepLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDeepLink.swift; sourceTree = "<group>"; };
 		23A337C730C46B6300746D5E /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
+		23A3FC0A30DF2A1400B97DEA /* AppIcon-Daylight.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-Daylight.icon"; sourceTree = "<group>"; };
 		23A44CD730BC8E41007EF775 /* HardwareKeyForwarder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareKeyForwarder.swift; sourceTree = "<group>"; };
 		23A7D35130BDBE340024AA11 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
 		23ACC6AB30BC90E10003FC15 /* RotatedControlsContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RotatedControlsContainer.swift; sourceTree = "<group>"; };
@@ -286,6 +294,16 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		23589EF630DF2A0E00067B3A /* Icons */ = {
+			isa = PBXGroup;
+			children = (
+				23771AC530DF2A120012E079 /* AppIcon-Glass.icon */,
+				2387084F30DF2A13009B2269 /* AppIcon-Midnight.icon */,
+				23A3FC0A30DF2A1400B97DEA /* AppIcon-Daylight.icon */,
+			);
+			path = Icons;
+			sourceTree = "<group>";
+		};
 		23FB76EE30C5A39F00917B22 /* Intents */ = {
 			isa = PBXGroup;
 			children = (
@@ -370,6 +388,7 @@
 				EF51A17B3EE6DECA4D3A6AD5 /* Views */,
 				2315D10530C46B6E0069F257 /* JetKVM.entitlements */,
 				23FB76EE30C5A39F00917B22 /* Intents */,
+				23589EF630DF2A0E00067B3A /* Icons */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -427,6 +446,7 @@
 				23E39E2A30CD8DB300DB2602 /* DotGridPattern.swift */,
 				23666AE830D1C5BC00E3685B /* DeviceListRow.swift */,
 				23AFB55530DEB9C5005C222D /* SessionLoginView.swift */,
+				23706A0E30DF2A32006FC002 /* AppIconPicker.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -511,7 +531,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2378224C30DF2A1200711B8D /* AppIcon-Glass.icon in Resources */,
+				23B08D8C30DF2A1400686002 /* AppIcon-Daylight.icon in Resources */,
 				8EC598ACAE910F7367E49411 /* Assets.xcassets in Resources */,
+				239617E030DF2A130045AB47 /* AppIcon-Midnight.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -606,6 +629,7 @@
 				23706DB430C5A3CE005DB001 /* NearbyDevicesSection.swift in Sources */,
 				6B5C9AA1ACFE69EC723A30EB /* DeviceAPI.swift in Sources */,
 				AE534839CD6B4B5FBA92BF59 /* DeviceDiscovery.swift in Sources */,
+				2371A2BD30DF2A330003321A /* AppIconPicker.swift in Sources */,
 				F33AF2D97D035F0D1537B10D /* DeviceReachability.swift in Sources */,
 				2319B38E30BC8E380018FFA1 /* HostPlatform.swift in Sources */,
 				239A1AFF30BC90E10067E7D5 /* OrientationLock.swift in Sources */,
@@ -721,7 +745,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Widget Extension/Widget Extension.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 9HG7UVUX5V;
 				INFOPLIST_FILE = "Widget Extension/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = JetKVM;
@@ -730,7 +754,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app.widget;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
@@ -745,7 +769,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Widget Extension/Widget Extension.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 9HG7UVUX5V;
 				INFOPLIST_FILE = "Widget Extension/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = JetKVM;
@@ -754,7 +778,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app.widget;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
@@ -827,12 +851,13 @@
 		8E18FB90C89C2B53B68FC983 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Glass AppIcon-Midnight AppIcon-Daylight";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = App/JetKVM.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 9HG7UVUX5V;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = JetKVM;
@@ -841,7 +866,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -855,12 +880,13 @@
 		BD953EF622F14FC719ED9096 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Glass AppIcon-Midnight AppIcon-Daylight";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = App/JetKVM.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 9HG7UVUX5V;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = JetKVM;
@@ -869,7 +895,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jetcontrol.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
