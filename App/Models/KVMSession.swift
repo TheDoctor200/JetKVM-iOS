@@ -179,7 +179,8 @@ final class KVMSession {
   }
 
   private func scheduleAutomaticReconnect() {
-    guard hasConnectedOnce, !isEnding, !manager.wasTakenOver else { return }
+    // Retrying can't fix a password the device won't take; the sign-in screen asks instead.
+    guard hasConnectedOnce, !isEnding, !manager.wasTakenOver, manager.passwordPrompt == nil else { return }
     guard reconnectAttempt < Self.maxReconnectAttempts else {
       reconnectAttempt = 0
       toasts.show("Couldn't reconnect", detail: "Tap Reconnect to try again", systemImage: "wifi.exclamationmark", style: .failure)

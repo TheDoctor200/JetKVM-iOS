@@ -272,7 +272,7 @@ struct KVMSessionView: View {
       if session.manager.connectionState != .connected {
         // Once there is a picture, a blip in the connection shouldn't black the
         // whole screen out — say so in a banner and leave the last frame visible.
-        if session.manager.renderedFrameCount > 0 {
+        if session.manager.renderedFrameCount > 0, session.manager.passwordPrompt == nil {
           reconnectingBanner(insets: insets)
             .transition(.move(edge: .top).combined(with: .opacity))
         } else {
@@ -504,6 +504,41 @@ struct KVMSessionView: View {
         .opacity(0.97)
 
       VStack(spacing: 22) {
+        if let prompt = session.manager.passwordPrompt, showsSignIn {
+          SessionLoginView(
+            device: session.device,
+            prompt: prompt,
+            rejections: session.manager.passwordRejections,
+            isSigningIn: session.manager.connectionState == .authenticating,
+            theme: theme,
+            onSignIn: { password, remember in
+              session.manager.signIn(password: password, remember: remember)
+            },
+            onCancel: { leave() }
+          )
+          .transition(.scale(scale: 0.94).combined(with: .opacity))
+        } else {
+          statusContent
+        }
+      }
+      .animation(.spring(duration: 0.45, bounce: 0.2), value: session.manager.passwordPrompt)
+      .padding(28)
+      .padding(insets)
+    }
+  }
+
+  /// The sign-in screen stays up while a password is being tried, so the
+  /// card doesn't flicker away and back if it's wrong.
+  private var showsSignIn: Bool {
+    switch session.manager.connectionState {
+    case .failed, .authenticating, .idle: return true
+    case .connecting, .connected, .disconnected: return false
+    }
+  }
+
+  @ViewBuilder
+  private var statusContent: some View {
+    Group {
         switch session.manager.connectionState {
         case .authenticating, .connecting, .idle:
           connectingIndicator
@@ -530,15 +565,14 @@ struct KVMSessionView: View {
         case .connected:
           EmptyView()
         }
-      }
-      .padding(28)
-      .padding(insets)
     }
   }
 
   private var connectingIndicator: some View {
     VStack(spacing: 20) {
-      ConnectingPulseView(tint: theme.accent)
+      let stage = ConnectionStage(session.manager.connectionState)
+      ConnectionAnimationView(device: session.device, stage: stage, theme: theme)
+        .padding(.bottom, 4)
 
       Text(session.device.name)
         .font(.title3.weight(.semibold))
@@ -547,8 +581,11 @@ struct KVMSessionView: View {
       HStack(spacing: 8) {
         CircleDashedIcon()
           .frame(width: 14, height: 14)
-        Label(session.statusMessage, systemImage: session.device.connectionType.systemImage)
-          .contentTransition(.numericText())
+        Label(
+          session.isReconnecting ? session.statusMessage : "\(stage.title)…",
+          systemImage: session.device.connectionType.systemImage
+        )
+        .contentTransition(.numericText())
       }
       .font(.caption)
       .foregroundStyle(theme.controlTint(for: .dark))

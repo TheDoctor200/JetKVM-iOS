@@ -1,6 +1,14 @@
 import Foundation
 import WebRTC
 
+/// Why a local device is asking for its password.
+enum PasswordPrompt: Equatable {
+  /// No password is saved, and the device has one.
+  case required
+  /// A password was tried and the device turned it down.
+  case rejected(wasSaved: Bool)
+}
+
 enum ConnectionState: Equatable {
   case idle
   case authenticating
@@ -25,6 +33,16 @@ enum ConnectionState: Equatable {
 @Observable
 final class WebRTCManager: NSObject {
   private(set) var connectionState: ConnectionState = .idle
+  /// Set when a local device needs a password before it will connect, until
+  /// one is accepted.
+  private(set) var passwordPrompt: PasswordPrompt?
+  /// Counts passwords turned down this session, so the sign-in screen can
+  /// react to each one, even the same one twice.
+  private(set) var passwordRejections = 0
+  /// A password typed into the sign-in screen, tried before the saved one.
+  @ObservationIgnored private var typedPassword: String?
+  /// Whether to save `typedPassword` to the keychain once the device accepts it.
+  @ObservationIgnored private var remembersTypedPassword = false
   private(set) var videoTrack: RTCVideoTrack?
   private(set) var isHIDReady = false
   private(set) var latencyMs: Int = 0
@@ -127,10 +145,11 @@ final class WebRTCManager: NSObject {
     }
 
     setState(.authenticating)
+    let typed = typedPassword.map { (password: $0, remember: remembersTypedPassword) }
     connectTask = Task { [weak self] in
       guard let self else { return }
       do {
-        let preflight = try await self.preflight(for: device)
+        let preflight = try await self.preflight(for: device, typed: typed)
         guard !Task.isCancelled else { return }
         self.logEvent(.signaling, preflight.iceServers.isEmpty
           ? "Authenticated. Direct connection, no relay needed."
@@ -208,10 +227,22 @@ final class WebRTCManager: NSObject {
     connect(to: device, onTerminalData: onTerminalData)
   }
 
+  /// Connects again with a password typed into the sign-in screen. It's only
+  /// saved to the keychain after the device accepts it, so a typo never
+  /// replaces a working password.
+  func signIn(password: String, remember: Bool) {
+    typedPassword = password
+    remembersTypedPassword = remember
+    retry()
+  }
+
   // MARK: - Preflight
 
   /// Verifies credentials and collects the ICE servers needed for this route.
-  private func preflight(for device: KVMDevice) async throws -> Preflight {
+  private func preflight(
+    for device: KVMDevice,
+    typed: (password: String, remember: Bool)?
+  ) async throws -> Preflight {
     guard !device.isCloud else {
       let cloud = CloudAPI(provider: device.cloudProvider)
       guard let cookie = cloud.cookieHeader() else {
@@ -235,14 +266,32 @@ final class WebRTCManager: NSObject {
     let status = try await api.status()
     guard status.isSetup else { throw DeviceAPIError.notSetUp }
 
-    let password = DeviceCredentials.password(for: device.id)
+    let saved = DeviceCredentials.password(for: device.id)
+    let password = typed?.password ?? saved
     do {
       let cookie = try await api.authenticateIfNeeded(password: password)
+      if let typed, typed.remember, typed.password != saved {
+        DeviceCredentials.setPassword(typed.password, for: device.id)
+        logEvent(.signaling, "Password accepted and saved to the keychain.")
+      }
+      setOnMain { self.passwordPrompt = nil }
       return Preflight(cookie: cookie, iceServers: [])
     } catch DeviceAPIError.unauthorized {
-      throw DeviceAPIError.transport(password == nil
-        ? "This JetKVM is password protected. Add its password in the device settings."
-        : "The saved password was rejected. Update it in the device settings.")
+      let prompt: PasswordPrompt = (password ?? "").isEmpty
+        ? .required
+        : .rejected(wasSaved: typed == nil)
+      setOnMain {
+        // A typed password that failed is no use for the next try.
+        if typed != nil { self.typedPassword = nil }
+        if case .rejected = prompt { self.passwordRejections += 1 }
+        self.passwordPrompt = prompt
+      }
+      logEvent(.problem, prompt == .required
+        ? "This JetKVM is password protected and no password is saved."
+        : "The device rejected the password.")
+      throw DeviceAPIError.transport(prompt == .required
+        ? "This JetKVM is password protected."
+        : "The device rejected the password.")
     }
   }
 

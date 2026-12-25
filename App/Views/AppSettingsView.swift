@@ -772,7 +772,7 @@ struct AppSettingsView: View {
 
 // MARK: - Supporting Views
 
-/// Subtle signal ring radiating around the JetKVM app mark, echoing `ConnectingPulseView`.
+/// Subtle signal ring radiating around the JetKVM app mark, echoing the connecting screen.
 private struct SettingsPulseRing: View {
   let color: Color
   let isHighActivity: Bool
