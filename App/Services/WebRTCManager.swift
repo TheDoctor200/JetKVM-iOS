@@ -40,6 +40,36 @@ final class WebRTCManager: NSObject {
   let log = SessionLog()
   /// Frames actually handed to the renderer, as opposed to frames the decoder made.
   private(set) var renderedFrameCount = 0
+  /// Incoming video bitrate, measured between statistics polls.
+  private(set) var receiveBitrateKbps: Double = 0
+  @ObservationIgnored private var previousBytesSample: (bytes: Int64, at: Date)?
+  /// The mouse buttons in the last pointer report, to spot a release.
+  @ObservationIgnored private var lastPointerButtons: UInt8 = 0
+  /// Holds back pointer moves while a channel is backed up, so only the
+  /// newest goes out and the pointer never trails behind a queue.
+  @ObservationIgnored private var pointerPacer = PointerPacer()
+  @ObservationIgnored private var hasLoggedPointerPacing = false
+  @ObservationIgnored private var hasLoggedFirstInput = false
+  /// The computer's view of the JetKVM's USB devices, as the kernel reports it:
+  /// "configured" when input can arrive; "default", "addressed", "suspended" or
+  /// "not attached" when it can't. Nil until read.
+  private(set) var usbState: String?
+
+  /// True when the computer is known not to have set up the USB keyboard and
+  /// mouse, so input can't arrive however it's sent.
+  var isUSBLinkDown: Bool {
+    guard let usbState else { return false }
+    return usbState != "configured"
+  }
+
+  /// The computer's keyboard layout, from the JetKVM's own setting, used to
+  /// type text with the right keys.
+  private(set) var keyboardLayout: KeyboardLayout = .usEnglish
+
+  /// The device answered the HID handshake. Input doesn't wait for this.
+  @ObservationIgnored private var hasHandshakeReply = false
+  @ObservationIgnored private var lastLoggedVideoInput: String?
+  @ObservationIgnored private var loggedInputDropReasons: Set<String> = []
   private(set) var firstFrameSize: CGSize?
 
   private var device: KVMDevice?
@@ -142,6 +172,11 @@ final class WebRTCManager: NSObject {
     peerConnection = nil
 
     offerSent = false
+    lastPointerButtons = 0
+    hasLoggedFirstInput = false
+    hasHandshakeReply = false
+    lastLoggedVideoInput = nil
+    loggedInputDropReasons = []
     hasRemoteDescription = false
     pendingRemoteCandidates = []
     hasLoggedMediaStatistics = false
@@ -157,6 +192,9 @@ final class WebRTCManager: NSObject {
       self.wasTakenOver = false
       self.renderedFrameCount = 0
       self.firstFrameSize = nil
+      self.receiveBitrateKbps = 0
+      self.previousBytesSample = nil
+      self.usbState = nil
     }
   }
 
@@ -211,31 +249,96 @@ final class WebRTCManager: NSObject {
   // MARK: - HID output
 
   func sendHIDData(_ data: Data, reliable: Bool = true) {
-    guard isHIDReady else { return }
-    let channel = reliable ? hidChannel : (hidUnreliableChannel ?? hidChannel)
-    guard let channel, channel.readyState == .open else { return }
+    guard isHIDReady else {
+      noteInputDropped("Input dropped: the keyboard and mouse channel isn't open yet.")
+      return
+    }
+    // Prefer the lossy channel for plain moves, but never lose input because it
+    // isn't open: fall back to the reliable channel, which always carries input.
+    let preferred = reliable ? hidChannel : hidUnreliableChannel
+    guard let channel = [preferred, hidChannel].compactMap({ $0 }).first(where: { $0.readyState == .open }) else {
+      noteInputDropped("Input dropped: no keyboard and mouse channel is open.")
+      return
+    }
     channel.sendData(RTCDataBuffer(data: data, isBinary: true))
+    if !hasLoggedFirstInput {
+      hasLoggedFirstInput = true
+      logEvent(.input, "First input report sent on \(channel.label) (\(data.count) bytes, type 0x\(String(format: "%02X", data.first ?? 0)))")
+    }
+  }
+
+  /// Records why input isn't reaching the device, once per reason, so a dead
+  /// mouse can be explained from Connection Info without flooding the log.
+  private func noteInputDropped(_ reason: String) {
+    guard !loggedInputDropReasons.contains(reason) else { return }
+    loggedInputDropReasons.insert(reason)
+    logEvent(.problem, reason)
   }
 
   /// Absolute pointer position in the emulated tablet's 0...32767 coordinate space.
   func sendPointer(x: Int32, y: Int32, buttons: HIDService.MouseButton) {
     let clampedX = min(max(x, 0), 32767)
     let clampedY = min(max(y, 0), 32767)
-    // Button changes must not be dropped, so they take the reliable channel.
+    let changesButtons = buttons.rawValue != lastPointerButtons
+    let reliable = changesButtons || !buttons.isEmpty
+    let move = PointerPacer.Move(x: clampedX, y: clampedY, buttons: buttons.rawValue)
+    guard pointerPacer.shouldSend(move, changesButtons: changesButtons, backlog: backlog(reliable: reliable)) else {
+      if !hasLoggedPointerPacing {
+        hasLoggedPointerPacing = true
+        logEvent(.input, "The link is backed up: sending only the newest pointer position until it clears.")
+      }
+      return
+    }
+    lastPointerButtons = buttons.rawValue
+    sendHIDData(HIDService.pointerReport(x: clampedX, y: clampedY, buttons: buttons), reliable: reliable)
+  }
+
+  /// Bytes queued on the channel a report would take.
+  private func backlog(reliable: Bool) -> UInt64 {
+    let preferred = reliable ? hidChannel : hidUnreliableChannel
+    let channel = [preferred, hidChannel].compactMap { $0 }.first { $0.readyState == .open }
+    return channel?.bufferedAmount ?? 0
+  }
+
+  /// Sends the move held back while the link was busy, once its queue drains.
+  fileprivate func sendHeldPointerMove() {
+    guard let held = pointerPacer.held else { return }
+    let reliable = held.buttons != 0
+    guard let move = pointerPacer.release(backlog: backlog(reliable: reliable)) else { return }
     sendHIDData(
-      HIDService.pointerReport(x: clampedX, y: clampedY, buttons: buttons),
-      reliable: !buttons.isEmpty
+      HIDService.pointerReport(x: move.x, y: move.y, buttons: HIDService.MouseButton(rawValue: move.buttons)),
+      reliable: reliable
     )
   }
 
   func sendMouse(dx: Int8, dy: Int8, buttons: HIDService.MouseButton) {
-    sendHIDData(HIDService.mouseReport(dx: dx, dy: dy, buttons: buttons), reliable: !buttons.isEmpty)
+    sendHIDData(
+      HIDService.mouseReport(dx: dx, dy: dy, buttons: buttons),
+      reliable: needsReliableDelivery(buttons)
+    )
+  }
+
+  /// Plain moves can go on the lossy channel, where a dropped one is soon
+  /// replaced by the next. A report that presses *or releases* a button must
+  /// not be lost, and must arrive after the press it follows, so any report
+  /// while a button is down, plus the release itself, takes the reliable
+  /// channel. A release sent on the lossy channel could overtake its press on
+  /// the other channel and leave the click unfinished on the computer.
+  private func needsReliableDelivery(_ buttons: HIDService.MouseButton) -> Bool {
+    let changed = buttons.rawValue != lastPointerButtons
+    lastPointerButtons = buttons.rawValue
+    return changed || !buttons.isEmpty
   }
 
   /// Scroll. Goes over JSON-RPC because the firmware's HID channel ignores wheel messages.
+  /// Scroll. Current firmware takes a binary wheel report on the HID channel;
+  /// older firmware only had the `wheelReport` JSON-RPC method. Each firmware
+  /// understands exactly one of the two and ignores the other, so sending both
+  /// scrolls once on either.
   func sendWheel(_ clicks: Int) {
     guard clicks != 0 else { return }
     let clamped = min(max(clicks, -127), 127)
+    sendHIDData(HIDService.wheelReport(deltaY: Int8(clamped)), reliable: true)
     Task { try? await rpc.wheelReport(wheelY: clamped) }
   }
 
@@ -309,6 +412,10 @@ final class WebRTCManager: NSObject {
     hidUnreliableChannel = peerConnection?.dataChannel(
       forLabel: "hidrpc-unreliable-ordered", configuration: unreliableConfig
     )
+    // Its delegate only hears when its queue drains, to send a held pointer move.
+    hidUnreliableChannel?.delegate = self
+    pointerPacer.reset()
+    hasLoggedPointerPacing = false
 
     terminalChannel = peerConnection?.dataChannel(
       forLabel: "terminal", configuration: RTCDataChannelConfiguration()
@@ -572,27 +679,118 @@ final class WebRTCManager: NSObject {
 
   // MARK: - Device notifications
 
+  /// The device repeats its HDMI status every few seconds; only a change is
+  /// worth a log entry, or it crowds out everything else.
+  private func logVideoInputIfChanged(_ state: VideoInputState) {
+    let summary = state.hasSignal ? state.resolutionLabel : (state.errorMessage ?? "no signal")
+    guard summary != lastLoggedVideoInput else { return }
+    lastLoggedVideoInput = summary
+    log.record(.media, "HDMI input: \(summary)")
+  }
+
   private func handleRPCNotification(method: String, params: Any?) {
     switch method {
     case "videoInputState":
       guard let params = params as? [String: Any] else { return }
       let state = VideoInputState(from: params)
-      setOnMain { self.videoState = state }
-      logEvent(.media, "HDMI input: \(state.hasSignal ? state.resolutionLabel : (state.errorMessage ?? "no signal"))")
+      setOnMain {
+        self.videoState = state
+        self.logVideoInputIfChanged(state)
+      }
 
     case "otherSessionConnected":
       setOnMain { self.wasTakenOver = true }
+
+    case "usbState":
+      if let state = params as? String {
+        applyUSBState(state)
+      } else if let state = (params as? [String: Any])?["state"] as? String {
+        applyUSBState(state)
+      }
 
     default:
       break
     }
   }
 
+  /// Writes the device's USB input setup to the log, since input that reaches
+  /// the JetKVM but never moves the computer's cursor almost always comes down
+  /// to USB emulation, a disabled device, or the USB link to the computer.
+  private func recordInputDeviceStatus() {
+    Task { [weak self] in
+      guard let self else { return }
+      // The control channel opens a moment after the media connection.
+      for _ in 0..<20 where !self.rpc.isReady {
+        try? await Task.sleep(for: .milliseconds(250))
+      }
+      for method in ["getUsbEmulationState", "getUsbDevices", "getKeyboardLayout"] {
+        do {
+          let result = try await self.rpc.call(method)
+          let text: String
+          if let object = result, JSONSerialization.isValidJSONObject(object),
+             let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) {
+            text = String(decoding: data, as: UTF8.self)
+          } else {
+            text = String(describing: result ?? "nil")
+          }
+          self.logEvent(.input, "Device \(method): \(text)")
+          if method == "getKeyboardLayout", let code = result as? String {
+            let layout = KeyboardLayout(deviceCode: code)
+            self.setOnMain { self.keyboardLayout = layout }
+          }
+        } catch {
+          self.logEvent(.input, "Device \(method) unavailable: \(error.localizedDescription)")
+        }
+      }
+    }
+  }
+
+  /// Reads the USB link state, which says whether the computer has set up the
+  /// JetKVM's keyboard and mouse. The firmware announces later changes itself.
+  func refreshUSBState() {
+    Task { [weak self] in
+      guard let self else { return }
+      for _ in 0..<20 where !self.rpc.isReady {
+        try? await Task.sleep(for: .milliseconds(250))
+      }
+      guard let state = try? await self.rpc.getUSBState() else { return }
+      self.applyUSBState(state)
+    }
+  }
+
+  private func applyUSBState(_ state: String) {
+    setOnMain {
+      guard self.usbState != state else { return }
+      self.usbState = state
+      self.log.record(
+        state == "configured" ? .input : .problem,
+        state == "configured"
+          ? "USB link to the computer is configured; keyboard and mouse input will arrive."
+          : "USB link to the computer is '\(state)': the computer hasn't set up the JetKVM's keyboard and mouse, so input can't reach it."
+      )
+    }
+  }
+
+  /// Unplugs and replugs the JetKVM's USB devices in software, which makes the
+  /// computer enumerate them again — the fix for a link stuck short of
+  /// "configured".
+  func reconnectUSB() async throws {
+    try await rpc.setUSBEmulationState(false)
+    try await Task.sleep(for: .seconds(1.5))
+    try await rpc.setUSBEmulationState(true)
+    try await Task.sleep(for: .seconds(2))
+    refreshUSBState()
+  }
+
   private func startTelemetry() {
+    recordInputDeviceStatus()
+    refreshUSBState()
     Task { [weak self] in
       guard let self, let state = try? await self.rpc.getVideoState() else { return }
-      self.setOnMain { self.videoState = state }
-      self.logEvent(.media, "HDMI input: \(state.hasSignal ? state.resolutionLabel : (state.errorMessage ?? "no signal"))")
+      self.setOnMain {
+        self.videoState = state
+        self.logVideoInputIfChanged(state)
+      }
     }
 
     pingTimer?.invalidate()
@@ -602,7 +800,7 @@ final class WebRTCManager: NSObject {
     measureLatency()
 
     statsTimer?.invalidate()
-    statsTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+    statsTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       self?.collectStatistics()
     }
     collectStatistics()
@@ -638,6 +836,15 @@ final class WebRTCManager: NSObject {
         snapshot.hasVideoTrack = self.videoTrack != nil
         snapshot.negotiatedDirection = self.diagnostics.negotiatedDirection
         snapshot.videoCodec = snapshot.videoCodec ?? self.diagnostics.videoCodec
+
+        let now = Date()
+        if let previous = self.previousBytesSample, snapshot.bytesReceived >= previous.bytes {
+          let seconds = now.timeIntervalSince(previous.at)
+          if seconds > 0.2 {
+            self.receiveBitrateKbps = Double(snapshot.bytesReceived - previous.bytes) * 8 / 1000 / seconds
+          }
+        }
+        self.previousBytesSample = (snapshot.bytesReceived, now)
         self.diagnostics = snapshot
       }
     }
@@ -785,17 +992,43 @@ extension WebRTCManager: RTCPeerConnectionDelegate {
 extension WebRTCManager: RTCDataChannelDelegate {
   func dataChannelDidChangeState(_ dataChannel: RTCDataChannel) {
     guard dataChannel.label == "hidrpc", dataChannel.readyState == .open else { return }
-    // The firmware only starts accepting input after it echoes our handshake, so
-    // retry until it does.
-    hidHandshakeTimer?.invalidate()
-    dataChannel.sendData(RTCDataBuffer(data: HIDService.handshake(), isBinary: true))
-    hidHandshakeTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self, weak dataChannel] timer in
-      guard let self, let dataChannel, dataChannel.readyState == .open, !self.isHIDReady else {
-        timer.invalidate()
-        return
+    // The firmware takes input as soon as the channel is open; the handshake
+    // only switches its own status reports (keyboard LEDs, held keys) over to
+    // this channel. So input is allowed right away rather than held hostage to
+    // a reply that a dropped first handshake would never produce.
+    //
+    // WebRTC calls this on its own thread, which has no run loop, so the retry
+    // timer has to be scheduled on the main one or it never fires — which used
+    // to leave a lost first handshake unanswered for the whole session.
+    setOnMain { [weak self, weak dataChannel] in
+      guard let self, let dataChannel else { return }
+      if !self.isHIDReady {
+        self.isHIDReady = true
+        self.log.record(.input, "Keyboard and mouse channel open")
       }
-      dataChannel.sendData(RTCDataBuffer(data: HIDService.handshake(), isBinary: true))
+      self.sendHandshake(on: dataChannel)
+      self.hidHandshakeTimer?.invalidate()
+      var attempts = 0
+      self.hidHandshakeTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self, weak dataChannel] timer in
+        attempts += 1
+        guard let self, let dataChannel, dataChannel.readyState == .open,
+              !self.hasHandshakeReply, attempts <= 10 else {
+          timer.invalidate()
+          return
+        }
+        self.sendHandshake(on: dataChannel)
+      }
     }
+  }
+
+  func dataChannel(_ dataChannel: RTCDataChannel, didChangeBufferedAmount amount: UInt64) {
+    // Only a drained queue matters, and only to a held move, checked on main.
+    guard dataChannel.label.hasPrefix("hidrpc"), amount <= PointerPacer.backlogLimit else { return }
+    setOnMain { [weak self] in self?.sendHeldPointerMove() }
+  }
+
+  private func sendHandshake(on channel: RTCDataChannel) {
+    channel.sendData(RTCDataBuffer(data: HIDService.handshake(), isBinary: true))
   }
 
   func dataChannel(_ dataChannel: RTCDataChannel, didReceiveMessageWith buffer: RTCDataBuffer) {
@@ -806,12 +1039,13 @@ extension WebRTCManager: RTCDataChannelDelegate {
     case "hidrpc":
       guard let type = buffer.data.first,
             type == HIDService.MessageType.handshake.rawValue else { return }
-      hidHandshakeTimer?.invalidate()
-      hidHandshakeTimer = nil
       setOnMain {
-        guard !self.isHIDReady else { return }
+        self.hidHandshakeTimer?.invalidate()
+        self.hidHandshakeTimer = nil
+        guard !self.hasHandshakeReply else { return }
+        self.hasHandshakeReply = true
         self.isHIDReady = true
-        self.log.record(.input, "Keyboard and mouse channel ready")
+        self.log.record(.input, "Keyboard and mouse handshake answered by the device")
       }
 
     case "terminal":

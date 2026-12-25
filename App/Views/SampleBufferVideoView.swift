@@ -21,6 +21,11 @@ final class SampleBufferVideoView: UIView, RTCVideoRenderer {
   /// picture can still be explained from the log.
   var onFirstEnqueue: ((CGSize) -> Void)?
   var onFailure: ((String) -> Void)?
+  /// Receives every frame so the screen can be captured on demand.
+  var snapshotStore: FrameSnapshotStore?
+  /// Ultra Performance: when frames back up, drop the stale ones so the newest
+  /// is always what's on screen, trading the odd skipped frame for latency.
+  var prefersLowestLatency = false
 
   private var hasEnqueued = false
   private var reportedFailure = false
@@ -54,6 +59,7 @@ final class SampleBufferVideoView: UIView, RTCVideoRenderer {
       report("Frame arrived in a pixel format this app could not convert.")
       return
     }
+    snapshotStore?.store(pixelBuffer)
     guard let sampleBuffer = Self.sampleBuffer(from: pixelBuffer, timeStampNs: frame.timeStampNs) else {
       report("Frame could not be wrapped for display.")
       return
@@ -70,6 +76,8 @@ final class SampleBufferVideoView: UIView, RTCVideoRenderer {
     // A failed renderer stays failed until it is flushed, which is the usual
     // cause of a layer that silently stops updating.
     if renderer.status == .failed {
+      renderer.flush()
+    } else if prefersLowestLatency, !renderer.isReadyForMoreMediaData {
       renderer.flush()
     }
     renderer.enqueue(sampleBuffer)

@@ -250,6 +250,12 @@ final class JSONRPCService: @unchecked Sendable {
 
   // MARK: - USB
 
+  /// The kernel's USB device state: "configured" once the computer has set up
+  /// the JetKVM's keyboard and mouse.
+  func getUSBState() async throws -> String {
+    (try await call("getUSBState")) as? String ?? "unknown"
+  }
+
   func getUSBEmulationState() async throws -> Bool {
     (try await call("getUsbEmulationState")) as? Bool ?? false
   }

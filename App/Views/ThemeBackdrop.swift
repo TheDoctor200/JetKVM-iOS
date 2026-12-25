@@ -26,6 +26,18 @@ struct ThemeBackdrop: View {
         .frame(height: 220)
         .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom))
     }
+    .overlay(alignment: .top) {
+      // jetkvm.com's dot-grid texture, only across the top and fading out, so
+      // it frames the page without sitting behind any text you read.
+      DotGridPattern(
+        color: colorScheme == .dark ? theme.secondaryAccent : theme.accent,
+        spacing: 18,
+        dotSize: 1.5,
+        opacity: (colorScheme == .dark ? 0.16 : 0.12) * intensity
+      )
+      .frame(height: 300)
+      .mask(LinearGradient(colors: [.white, .white.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
+    }
     .allowsHitTesting(false)
   }
 }

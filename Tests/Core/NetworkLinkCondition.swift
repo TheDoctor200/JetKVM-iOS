@@ -1,0 +1,1 @@
+../../App/Models/NetworkLinkCondition.swift

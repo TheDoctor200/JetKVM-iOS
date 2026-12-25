@@ -40,12 +40,41 @@ enum VideoFitMode: String, CaseIterable, Identifiable, Codable {
   case fit
   /// Fills the viewport edge to edge, cropping the overflow.
   case fill
+  /// One remote pixel per device pixel, for the sharpest possible text.
+  case actual
 
   var id: String { rawValue }
 
-  var label: String { self == .fit ? "Fit" : "Fill" }
+  var label: String {
+    switch self {
+    case .fit: return "Fit"
+    case .fill: return "Fill"
+    case .actual: return "1:1"
+    }
+  }
+
+  var title: String {
+    switch self {
+    case .fit: return "Fit to Screen"
+    case .fill: return "Fill Screen"
+    case .actual: return "Actual Pixels"
+    }
+  }
+
   var systemImage: String {
-    self == .fit ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward"
+    switch self {
+    case .fit: return "rectangle.arrowtriangle.2.inward"
+    case .fill: return "rectangle.arrowtriangle.2.outward"
+    case .actual: return "1.magnifyingglass"
+    }
+  }
+
+  var next: VideoFitMode {
+    switch self {
+    case .fit: return .fill
+    case .fill: return .actual
+    case .actual: return .fit
+    }
   }
 }
 
@@ -74,6 +103,9 @@ struct ScreenLayout: Equatable {
   var fitMode: VideoFitMode
   var zoom: CGFloat
   var offset: CGSize
+  /// Device pixels per layout point, used by `.actual` to map one remote pixel
+  /// onto one physical pixel.
+  var pixelsPerPoint: CGFloat
 
   init(
     containerSize: CGSize,
@@ -81,7 +113,8 @@ struct ScreenLayout: Equatable {
     rotation: ScreenRotation = .none,
     fitMode: VideoFitMode = .fit,
     zoom: CGFloat = 1,
-    offset: CGSize = .zero
+    offset: CGSize = .zero,
+    pixelsPerPoint: CGFloat = 1
   ) {
     self.containerSize = containerSize
     self.videoSize = videoSize
@@ -89,6 +122,7 @@ struct ScreenLayout: Equatable {
     self.fitMode = fitMode
     self.zoom = zoom
     self.offset = offset
+    self.pixelsPerPoint = max(pixelsPerPoint, 1)
   }
 
   var isValid: Bool {
@@ -106,6 +140,11 @@ struct ScreenLayout: Equatable {
   /// Size of the rotated image on screen, before zoom.
   var baseDisplaySize: CGSize {
     guard isValid else { return containerSize }
+    if fitMode == .actual {
+      let width = videoSize.width / pixelsPerPoint
+      let height = videoSize.height / pixelsPerPoint
+      return rotation.swapsAxes ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+    }
     let containerAspect = containerSize.width / containerSize.height
     let aspect = displayedAspect
     // Fit touches the inside of the viewport, fill overflows it; which edge the
@@ -190,6 +229,31 @@ struct ScreenLayout: Equatable {
     }
   }
 
+  /// The inverse of `normalizedPoint`: where a 0...1 position on the remote
+  /// screen appears in the viewport, after rotation, zoom, and pan.
+  func viewPoint(forNormalized normalized: CGPoint) -> CGPoint {
+    let size = videoViewSize
+    let local = CGSize(
+      width: (normalized.x - 0.5) * size.width,
+      height: (normalized.y - 0.5) * size.height
+    )
+    let turned: CGSize
+    switch rotation {
+    case .none: turned = local
+    case .quarter: turned = CGSize(width: -local.height, height: local.width)
+    case .half: turned = CGSize(width: -local.width, height: -local.height)
+    case .threeQuarter: turned = CGSize(width: local.height, height: -local.width)
+    }
+    let origin = center
+    return CGPoint(x: origin.x + turned.width, y: origin.y + turned.height)
+  }
+
+  /// True when the picture is larger than the viewport, so there is room to pan.
+  var canPan: Bool {
+    let displayed = displaySize
+    return displayed.width > containerSize.width + 0.5 || displayed.height > containerSize.height + 0.5
+  }
+
   private func unrotatedPoint(for point: CGPoint) -> CGPoint {
     let origin = center
     let delta = CGSize(width: point.x - origin.x, height: point.y - origin.y)
@@ -208,6 +272,30 @@ struct ScreenLayout: Equatable {
 
   /// Logical maximum declared by the firmware's absolute mouse HID descriptor.
   static let absoluteMaximum: Int32 = 32767
+
+  /// Applies a drag to the pan offset and returns whatever the clamp absorbed, so
+  /// a two-finger drag can pan a zoomed picture to its edge and then scroll.
+  func panned(by translation: CGSize) -> (offset: CGSize, overflow: CGSize) {
+    let proposed = CGSize(
+      width: offset.width + translation.width,
+      height: offset.height + translation.height
+    )
+    let clamped = clampedOffset(proposed)
+    return (clamped, CGSize(width: proposed.width - clamped.width, height: proposed.height - clamped.height))
+  }
+
+  /// Offset that keeps the content under `anchor` in place while the zoom changes
+  /// from `startZoom` (at `startOffset`) to this layout's `zoom`.
+  func anchoredOffset(anchor: CGPoint, startZoom: CGFloat, startOffset: CGSize) -> CGSize {
+    guard startZoom > 0 else { return clampedOffset(offset) }
+    let factor = zoom / startZoom
+    let anchorX = anchor.x - containerSize.width / 2
+    let anchorY = anchor.y - containerSize.height / 2
+    return clampedOffset(CGSize(
+      width: anchorX - factor * (anchorX - startOffset.width),
+      height: anchorY - factor * (anchorY - startOffset.height)
+    ))
+  }
 
   /// Limits panning so the image cannot be dragged completely off screen.
   func clampedOffset(_ proposed: CGSize) -> CGSize {

@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Build output
+.build/
+Tests/.build/
+DerivedData/
+build/
+
+# Personal Xcode state
+xcuserdata/
+*.xcuserstate
+
+# Local tool folders
+.gemini/

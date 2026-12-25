@@ -88,6 +88,9 @@ struct ConnectionDiagnostics: Equatable {
     renderedFrames: Int = 0
   ) -> Verdict {
     guard isConnected else { return .waiting }
+    // Frames reaching the view is the ground truth: there's a picture, even if
+    // the once-a-second statistics haven't caught up with it yet.
+    if renderedFrames > 0 { return .healthy }
     if framesDecoded > 0 {
       if renderedFrames > 0 { return .healthy }
       return secondsSinceConnected < 5 ? .waiting : .notDrawing
@@ -111,6 +114,21 @@ struct ConnectionDiagnostics: Equatable {
     if local == "relay" || remote == "relay" { return "Relayed (TURN)" }
     if local == "host" && remote == "host" { return "Direct (local network)" }
     return "Direct (NAT traversal)"
+  }
+
+  /// Short route name for compact displays such as the performance overlay.
+  var shortRouteLabel: String? {
+    guard let local = localCandidateType, let remote = remoteCandidateType else { return nil }
+    if local == "relay" || remote == "relay" { return "Relay" }
+    if local == "host" && remote == "host" { return "Local" }
+    return "Direct"
+  }
+
+  /// Share of video packets lost, from 0 to 1.
+  var packetLossRatio: Double {
+    let total = packetsReceived + max(packetsLost, 0)
+    guard total > 0 else { return 0 }
+    return Double(max(packetsLost, 0)) / Double(total)
   }
 
   /// Builds a snapshot from a statistics report.

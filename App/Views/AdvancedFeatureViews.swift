@@ -421,7 +421,7 @@ struct MacroView: View {
       status = .failure("The device is not accepting input yet.")
       return
     }
-    Task { await KeyboardSender.type(text, using: session.manager) }
+    session.type(text)
   }
 }
 

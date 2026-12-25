@@ -44,6 +44,11 @@ final class SessionLog {
   private let limit = 200
 
   func record(_ stage: Stage, _ message: String) {
+    #if DEBUG
+    // Mirrored to the console in debug builds, so a session can be followed
+    // from the run log as well as from Connection Info.
+    NSLog("%@", "[JetKVM \(stage.rawValue)] \(message)")
+    #endif
     entries.append(Entry(time: Date(), stage: stage, message: message))
     if entries.count > limit {
       entries.removeFirst(entries.count - limit)

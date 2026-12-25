@@ -111,6 +111,31 @@ struct KVMDevice: Identifiable, Codable, Hashable {
 
   var isCloud: Bool { connectionType == .cloud }
 
+  /// ID prefix for a device opened with Quick Connect, which is never saved.
+  static let quickConnectIDPrefix = "quick-connect"
+
+  /// Opened with Quick Connect rather than saved to the device list.
+  var isQuickConnect: Bool { id.hasPrefix(Self.quickConnectIDPrefix) }
+
+  /// A device to connect to once, by address, without saving it.
+  static func quickConnect(address: String) -> KVMDevice? {
+    var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty else { return nil }
+    if !text.contains("://") { text = "http://" + text }
+    guard let components = URLComponents(string: text),
+          let host = components.host, !host.isEmpty,
+          !host.contains(" ") else { return nil }
+    let useTLS = components.scheme?.lowercased() == "https"
+    return KVMDevice(
+      id: quickConnectIDPrefix,
+      name: host,
+      host: host,
+      port: components.port ?? (useTLS ? 443 : 80),
+      connectionType: .local,
+      useTLS: useTLS
+    )
+  }
+
   /// Address line shown under the device name, or empty when it would only
   /// repeat something already on screen.
   ///

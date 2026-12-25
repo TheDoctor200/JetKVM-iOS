@@ -3,9 +3,8 @@ import Foundation
 /// Binary HID RPC protocol spoken over the `hidrpc` data channels.
 ///
 /// Message layout matches the firmware's `internal/hidrpc` package: one type byte
-/// followed by the payload. Note that the firmware has no handler for a wheel
-/// message on this channel — scrolling goes through the `wheelReport` JSON-RPC
-/// method on the `rpc` channel instead.
+/// followed by the payload. The firmware accepts input on this channel as soon
+/// as it's open; the handshake only moves its status reports onto it.
 struct HIDService {
   static let protocolVersion: UInt8 = 0x01
 
@@ -13,6 +12,7 @@ struct HIDService {
     case handshake = 0x01
     case keyboardReport = 0x02
     case pointerReport = 0x03
+    case wheelReport = 0x04
     case keypressReport = 0x05
     case mouseReport = 0x06
     case keyboardMacroReport = 0x07
@@ -88,6 +88,11 @@ struct HIDService {
     Data([MessageType.keypressReport.rawValue, key.rawValue, pressed ? 1 : 0])
   }
 
+  /// Scroll wheel: signed vertical then horizontal clicks.
+  static func wheelReport(deltaY: Int8, deltaX: Int8 = 0) -> Data {
+    Data([MessageType.wheelReport.rawValue, UInt8(bitPattern: deltaY), UInt8(bitPattern: deltaX)])
+  }
+
   /// Tells the firmware a held key is still held so it does not auto-release it.
   static func keypressKeepAlive() -> Data {
     Data([MessageType.keypressKeepAlive.rawValue])
@@ -109,6 +114,8 @@ enum HIDKeyCode: UInt8 {
   case leftBracket = 0x2F
   case rightBracket = 0x30
   case backslash = 0x31
+  /// The key left of Enter on ISO keyboards (# on German layouts).
+  case nonUSHash = 0x32
   case semicolon = 0x33
   case quote = 0x34
   case grave = 0x35
@@ -131,6 +138,8 @@ enum HIDKeyCode: UInt8 {
   case downArrow = 0x51
   case upArrow = 0x52
   case numLock = 0x53
+  /// The extra key beside left Shift on ISO keyboards (< on German layouts).
+  case nonUSBackslash = 0x64
   case leftControl = 0xE0
   case leftShift = 0xE1
   case leftAlt = 0xE2

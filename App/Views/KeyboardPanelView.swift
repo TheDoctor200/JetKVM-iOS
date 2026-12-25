@@ -8,14 +8,22 @@ import SwiftUI
 enum KeyboardSender {
   static let keyDelay: Duration = .milliseconds(12)
 
-  static func type(_ text: String, using manager: WebRTCManager) async {
+  /// Types `text` using the keys that produce each character on the
+  /// computer's keyboard layout. Characters the layout can't type are skipped.
+  static func type(
+    _ text: String,
+    layout: KeyboardLayout = .usEnglish,
+    platform: HostPlatform = .windows,
+    using manager: WebRTCManager
+  ) async {
     for character in text {
-      let (key, modifier) = HIDKeyCode.from(character: character)
-      guard let key else { continue }
-      manager.sendKeyboard(modifier: modifier, keys: [key.rawValue])
-      try? await Task.sleep(for: keyDelay)
-      manager.sendKeyboardRelease()
-      try? await Task.sleep(for: keyDelay)
+      guard let keystrokes = layout.keystrokes(for: character, on: platform) else { continue }
+      for keystroke in keystrokes {
+        manager.sendKeyboard(modifier: keystroke.modifier, keys: [keystroke.key.rawValue])
+        try? await Task.sleep(for: keyDelay)
+        manager.sendKeyboardRelease()
+        try? await Task.sleep(for: keyDelay)
+      }
     }
   }
 
@@ -203,7 +211,7 @@ struct KeyboardPanelView: View {
     guard !inputText.isEmpty, session.canSendInput else { return }
     let text = inputText
     inputText = ""
-    Task { await KeyboardSender.type(text, using: session.manager) }
+    session.type(text)
   }
 
   /// Sends the key with any sticky modifiers, then clears them the way a
